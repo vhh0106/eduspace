@@ -16,9 +16,11 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:blog": "tsx prisma/seed-blog.ts",
+    "db:seed:commerce": "tsx prisma/seed-commerce.ts",
+    "db:seed:lms": "tsx prisma/seed-lms.ts",
+    "db:seed:all": "tsx prisma/seed.ts && tsx prisma/seed-blog.ts && tsx prisma/seed-commerce.ts && tsx prisma/seed-lms.ts",
     "db:reset": "prisma migrate reset --force",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build",
-    "db:seed:lms": "tsx prisma/seed-lms.ts"
+    "vercel-build": "prisma generate && prisma migrate deploy && npm run db:seed:all && next build"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

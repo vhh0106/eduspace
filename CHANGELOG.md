@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.5.0] - 2026-12-17
+
+### Added
+- **Giai đoạn 5 — 25 Công cụ AI Giáo viên (`/ai`, `/api/v1/ai/generate`)**: Tích hợp `@google/genai` (`gemini-2.5-flash` + Sandbox Adapter minh bạch), trừ AI Credit nguyên tử trong PostgreSQL Transaction, lưu lịch sử `ai_generations` và tải kết quả Word (`.doc`).
+- **Flashcard Builder & Chế độ Học Lật Thẻ**: Bảng `flashcard_decks`, `flashcard_items`, API `/api/v1/flashcards` và giao diện lật thẻ tương tác.
+- **Interactive Worksheet Builder & Chấm tự động**: Bảng `interactive_worksheets`, `worksheet_submissions`, API `/api/v1/worksheets` + `/api/v1/worksheets/[id]/submit` tự chấm điểm khách quan.
+- Bộ test `src/tests/phase5-ai.test.ts` (tổng 19/19 tests đạt, 52 routes build thành công).
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

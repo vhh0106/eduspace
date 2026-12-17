@@ -29,8 +29,12 @@
 - [x] Bộ 30 Tiện ích Lớp học & Màn hình Điều khiển Toàn màn hình (`/classroom-screen`): Vòng quay may mắn, Chọn HS không lặp, Chia nhóm, Đồng hồ/Pomodoro, Bấm giờ, Bảng điểm đội, Bảng trắng Canvas (PNG), Xúc xắc/Đồng xu/Sinh số, Đèn giao thông, Đo độ ồn Web Audio API, Bình chọn/Exit Ticket, Word Cloud, Điểm danh & Sĩ số, Sơ đồ chỗ ngồi, Hộp quà bí mật, Bốc thăm câu hỏi, Nhạc nền, Bảng nội quy/Trình chiếu, Thời khóa biểu, Bảng nhiệm vụ
 - [x] Bộ 19 Công cụ Xử lý Tài liệu (`/documents`): Trộn đề nhiều mã đề + Đáp án Excel (`.xlsx`) + tải Word (`.doc`), Gộp/Tách PDF thật bằng `pdf-lib`, Nhập/Xuất Bảng điểm Excel chuẩn Thông tư 22, Giấy khen hàng loạt & Mail Merge, Chuẩn hóa văn bản & Mục lục tự động
 
-## Giai đoạn 5–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 5: 25 Công cụ AI (Gemini API), Flashcard Builder & Interactive Worksheet Builder
+## Giai đoạn 5 — 25 Công cụ AI Giáo viên, Flashcard Builder & Interactive Worksheet
+- [x] Bộ 25 Công cụ AI Giáo viên (`/ai`, `/api/v1/ai/generate`): Gemini API Provider Abstraction (`@google/genai`, `gemini-2.5-flash` + Sandbox Adapter minh bạch), trừ AI Credit nguyên tử trong PostgreSQL Transaction, lưu lịch sử `ai_generations` & xuất Word (`.doc`)
+- [x] Flashcard Builder & Chế độ Học Lật Thẻ (`/api/v1/flashcards`, `flashcard_decks`, `flashcard_items`)
+- [x] Interactive Worksheet Builder & Chấm tự động (`/api/v1/worksheets`, `/api/v1/worksheets/[id]/submit`, `interactive_worksheets`, `worksheet_submissions`)
+
+## Giai đoạn 6–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 6: Kho học liệu số & Education Design Studio
 - [ ] GĐ 7: 40 Trò chơi học tập & Thi đấu trực tuyến realtime
 - [ ] GĐ 8: Quản lý lớp học, học sinh & kết nối phụ huynh

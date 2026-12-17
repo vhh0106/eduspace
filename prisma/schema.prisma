@@ -147,9 +147,13 @@ model User {
   studentLinks        ParentStudentLink[]  @relation("StudentUser")
   teachingClassrooms  Classroom[]          @relation("ClassroomTeacher")
   cart                Cart?
-  orders              Order[]
-  entitlements        Entitlement[]
-  productReviews      ProductReview[]
+  orders               Order[]
+  entitlements         Entitlement[]
+  productReviews       ProductReview[]
+  aiGenerations        AiGeneration[]
+  flashcardDecks       FlashcardDeck[]
+  worksheets           InteractiveWorksheet[]
+  worksheetSubmissions WorksheetSubmission[]
 
   @@index([status])
   @@index([createdAt])
@@ -893,4 +897,98 @@ model AuditLog {
   @@index([actorId])
   @@index([organizationId])
   @@map("audit_logs")
+}
+
+// ============================================================
+// 6. AI EDUCATION, FLASHCARDS & INTERACTIVE WORKSHEETS
+// ============================================================
+
+model AiGeneration {
+  id             String   @id @default(cuid())
+  userId         String
+  toolSlug       String
+  provider       String   // "GEMINI" | "SANDBOX"
+  model          String
+  promptInput    Json
+  outputText     String
+  creditsCharged Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([toolSlug])
+  @@map("ai_generations")
+}
+
+model FlashcardDeck {
+  id          String     @id @default(cuid())
+  authorId    String
+  title       String
+  description String?
+  subject     String     @default("Tổng hợp")
+  gradeLevel  String     @default("Tất cả")
+  visibility  Visibility @default(PUBLIC)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  author User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  cards  FlashcardItem[]
+
+  @@index([authorId, createdAt])
+  @@map("flashcard_decks")
+}
+
+model FlashcardItem {
+  id        String @id @default(cuid())
+  deckId    String
+  front     String
+  back      String
+  hint      String?
+  sortOrder Int    @default(0)
+
+  deck FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@index([deckId, sortOrder])
+  @@map("flashcard_items")
+}
+
+model InteractiveWorksheet {
+  id               String     @id @default(cuid())
+  authorId         String
+  title            String
+  description      String?
+  subject          String     @default("Tổng hợp")
+  gradeLevel       String     @default("Tất cả")
+  timeLimitMin     Int        @default(30)
+  maxAttempts      Int        @default(3)
+  shuffleQuestions Boolean    @default(false)
+  questionsJson    Json       // array of typed interactive questions
+  visibility       Visibility @default(PUBLIC)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  author      User                  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  submissions WorksheetSubmission[]
+
+  @@index([authorId, createdAt])
+  @@map("interactive_worksheets")
+}
+
+model WorksheetSubmission {
+  id          String   @id @default(cuid())
+  worksheetId String
+  studentId   String?
+  guestName   String?
+  answersJson Json
+  autoScore   Float    @default(0)
+  maxScore    Float    @default(0)
+  feedback    String?
+  submittedAt DateTime @default(now())
+
+  worksheet InteractiveWorksheet @relation(fields: [worksheetId], references: [id], onDelete: Cascade)
+  student   User?                @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([worksheetId, submittedAt])
+  @@map("worksheet_submissions")
 }

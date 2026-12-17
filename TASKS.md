@@ -38,8 +38,12 @@
 - [x] Digital Resource Library (`/resources`, `/api/v1/resources`, `/api/v1/resources/[id]/favorite`): lọc đa tiêu chí (môn, khối lớp, bộ sách, 15 loại học liệu, miễn phí/trả phí), yêu thích (`resource_favorites`), đếm lượt tải & đóng góp học liệu mới
 - [x] Education Design Studio (`/design`, `/api/v1/designs`, `design_projects`): Canvas kéo-thả 18 loại ấn phẩm & 8 khổ giấy, thêm Văn bản/Khung/Nhãn/Công thức/QR, Khóa/Nhân bản/Undo/Redo, lưu PostgreSQL và xuất **PNG, JPG, PDF chất lượng in** (`pdf-lib`)
 
-## Giai đoạn 7–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 7: 40 Trò chơi học tập & Thi đấu trực tuyến realtime
+## Giai đoạn 7 — Hệ thống 40 Trò chơi Học tập & Thi đấu PIN Trực tuyến
+- [x] Danh mục 40 mẫu Trò chơi Học tập (`GAMES_40_CATALOG`) trên 4 engine tương tác thật (`quiz`, `matching`, `word`, `box`) từ 1 bộ nội dung dùng chung (`/games`, `src/modules/games/GamesHubClient.tsx`)
+- [x] Lưu trò chơi vào PostgreSQL (`game_activities`, `/api/v1/games`) & Mở phòng thi đấu mã PIN 6 số (`game_sessions`, `game_participants`, `/api/v1/games/sessions`, `/api/v1/games/sessions/[pin]`)
+- [x] Cổng vào phòng học sinh (`/join`) & Phòng thi đấu trực tuyến (`/play/[pin]`) tính điểm streak phía máy chủ + tùy chọn ẩn/hiện bảng xếp hạng an toàn trẻ em
+
+## Giai đoạn 8–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 8: Quản lý lớp học, học sinh & kết nối phụ huynh
 - [ ] GĐ 9: STEAM Education Hub, LMS & Gamification an toàn trẻ em
 - [ ] GĐ 10–11: Creator Marketplace, Cộng đồng & Các module mở rộng

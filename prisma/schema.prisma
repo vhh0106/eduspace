@@ -157,6 +157,8 @@ model User {
   resourceFavorites    ResourceFavorite[]
   resourceCollections  ResourceCollection[]
   designProjects       DesignProject[]
+  gameActivities       GameActivity[]
+  hostedGameSessions   GameSession[]
 
   @@index([status])
   @@index([createdAt])
@@ -1063,4 +1065,63 @@ model DesignProject {
 
   @@index([authorId, updatedAt])
   @@map("design_projects")
+}
+
+// ============================================================
+// 8. 40 INTERACTIVE EDUCATIONAL GAMES & LIVE PIN SESSIONS
+// ============================================================
+
+model GameActivity {
+  id           String     @id @default(cuid())
+  authorId     String
+  title        String
+  templateSlug String     @default("speed-quiz")
+  subject      String     @default("Tổng hợp")
+  gradeLevel   String     @default("Tất cả")
+  itemsJson    Json       // array of { prompt, answer, options? }
+  playCount    Int        @default(0)
+  visibility   Visibility @default(PUBLIC)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  author   User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  sessions GameSession[]
+
+  @@index([authorId, createdAt])
+  @@index([templateSlug])
+  @@map("game_activities")
+}
+
+model GameSession {
+  id              String    @id @default(cuid())
+  pin             String    @unique
+  gameId          String
+  hostId          String
+  status          String    @default("ACTIVE") // "LOBBY" | "ACTIVE" | "ENDED"
+  showLeaderboard Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  endedAt         DateTime?
+
+  game         GameActivity      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  host         User              @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  participants GameParticipant[]
+
+  @@index([hostId, createdAt])
+  @@map("game_sessions")
+}
+
+model GameParticipant {
+  id           String   @id @default(cuid())
+  sessionId    String
+  displayName  String
+  score        Int      @default(0)
+  correctCount Int      @default(0)
+  streak       Int      @default(0)
+  joinedAt     DateTime @default(now())
+
+  session GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, displayName])
+  @@index([sessionId, score])
+  @@map("game_participants")
 }

@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.7.0] - 2026-12-17
+
+### Added
+- **Giai đoạn 7 — 40 Trò chơi Học tập Tương tác (`/games`)**: Migration `20261217083438_phase7_games_engine` bổ sung `game_activities`, `game_sessions`, `game_participants`; danh mục đầy đủ 40 mẫu trò chơi (`GAMES_40_CATALOG`) vận hành trên 4 engine tương tác trực tiếp (`quiz`, `matching`, `word`, `box`) từ 1 bộ nội dung dùng chung và modal tạo bộ trò chơi lưu PostgreSQL.
+- **Thi đấu trực tuyến mã PIN 6 số (`/join`, `/play/[pin]`)**: API `/api/v1/games`, `/api/v1/games/sessions`, `/api/v1/games/sessions/[pin]` chấm điểm & thưởng chuỗi streak phía máy chủ, tự động cập nhật phòng thi đấu và hỗ trợ tùy chọn bật/tắt bảng xếp hạng công khai an toàn trẻ em.
+- Bộ test `src/tests/phase7-games.test.ts` (tổng 24/24 tests đạt, 63 routes build thành công).
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

@@ -17,7 +17,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:blog": "tsx prisma/seed-blog.ts",
     "db:reset": "prisma migrate reset --force",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build"
+    "vercel-build": "prisma generate && prisma migrate deploy && next build",
+    "db:seed:lms": "tsx prisma/seed-lms.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

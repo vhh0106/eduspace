@@ -48,6 +48,12 @@
 - [x] Không gian Quản lý Lớp học (`/teacher/classes`, `/api/v1/classrooms`, `/api/v1/classrooms/[id]`): Tạo lớp & mã lớp `EDU-XXXX`, thêm/nhập danh sách học sinh + gắn tài khoản, Điểm danh theo ngày, Giao bài tập (hệ số 1/2/3), Chấm điểm & phản hồi, Bảng điểm tự tính ĐTB trọng số + Xuất Excel (`.xlsx`), Khen thưởng huy hiệu tích cực (ACID Transaction)
 - [x] Cổng Phụ huynh xác minh phía máy chủ (`/parent`, `/api/v1/parent/children`): Cô lập dữ liệu chặt chẽ theo `status = VERIFIED`, hiển thị tỷ lệ chuyên cần, ĐTB trọng số, bài tập đã chấm, huy hiệu khen thưởng và gửi yêu cầu liên kết tài khoản con
 
-## Giai đoạn 9–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 9: STEAM Education Hub, LMS & Gamification an toàn trẻ em
-- [ ] GĐ 10–11: Creator Marketplace, Cộng đồng & Các module mở rộng
+## Giai đoạn 9 — STEAM Education Hub, LMS & Gamification An Toàn Trẻ Em
+- [x] CSDL PostgreSQL (`20261217085419_phase9_steam_lms_gamification`) & Seed (`prisma/seed-lms.ts`): `steam_submissions`, `course_sections`, `course_lessons`, `course_enrollments`, `lesson_progress`, `student_gamification`, `xp_events`, `user_badges`
+- [x] STEAM Education Hub (`/steam`, `/steam/[slug]`, `/api/v1/steam/submissions`): Bộ lọc đa tiêu chí (cấp học, trụ cột S-T-E-A-M, độ khó, thời lượng, chi phí, cá nhân/nhóm), nhật ký 8 bước Engineering Design Process tự lưu nháp, bộ lọc bảo vệ thông tin cá nhân trẻ em & Triển lãm sản phẩm có hàng chờ kiểm duyệt của giáo viên
+- [x] Hệ thống Khóa học LMS (`/courses`, `/courses/[slug]`, `/api/v1/courses/[slug]`): Ghi danh miễn phí / xác minh quyền sở hữu trả phí (`entitlements`), trình học Video/Bài đọc/Quiz chấm điểm phía máy chủ, lưu vị trí đang học, tính tiến độ & cấp mã Chứng nhận hoàn thành (`EDU-CERT-XXXXXXXX`) in PDF
+- [x] Không gian Gamification An toàn Trẻ em (`/student`, `/api/v1/gamification/me`): Hệ thống XP nguyên tử không trùng lặp (`xp_events`), Cấp độ, Xu học tập, Chuỗi ngày học không tạo áp lực, Nhiệm vụ hằng ngày, Bộ sưu tập huy hiệu & Tùy chỉnh Avatar mở khóa theo cấp độ
+
+## Giai đoạn 10–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
+- [ ] GĐ 10: Content Creator Marketplace (đăng bán 10 bước, hoa hồng, đối soát, rút tiền) & Cộng đồng giáo viên
+- [ ] GĐ 11: Các module mở rộng (Mobile App, Virtual Lab, AI Chat With PDF...)

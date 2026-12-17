@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.9.0] - 2026-12-17
+
+### Added
+- **Giai đoạn 9 — STEAM Education Hub (`/steam`, `/steam/[slug]`, `/api/v1/steam/submissions`)**: Migration `20261217085419_phase9_steam_lms_gamification` và seed `prisma/seed-lms.ts`; bộ lọc đa tiêu chí (cấp học, S-T-E-A-M, độ khó, thời lượng, chi phí, nhóm), nhật ký 8 bước Engineering Design Process (tự lưu bản nháp), bộ lọc bảo vệ dữ liệu cá nhân trẻ em và Triển lãm sản phẩm có kiểm duyệt giáo viên.
+- **Hệ thống Khóa học LMS (`/courses`, `/courses/[slug]`, `/api/v1/courses/[slug]`)**: Ghi danh miễn phí hoặc xác minh quyền `entitlements` cho khóa trả phí, học Video/Bài đọc/Quiz chấm điểm phía máy chủ, lưu vị trí đang học, theo dõi tiến độ và cấp mã Chứng nhận hoàn thành (`EDU-CERT-XXXXXXXX`) in PDF.
+- **Gamification An toàn Trẻ em (`/student`, `/api/v1/gamification/me`)**: Hệ thống XP nguyên tử không trùng lặp (`xp_events`), Cấp độ, Xu, Chuỗi ngày học khích lệ tích cực, Nhiệm vụ hằng ngày, Huy hiệu và Tùy chỉnh Avatar mở khóa theo cấp độ.
+- Bộ test `src/tests/phase9-steam-lms-gamification.test.ts` (tổng 29/29 tests đạt, 74 routes build thành công).
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

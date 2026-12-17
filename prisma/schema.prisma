@@ -128,25 +128,25 @@ model User {
   updatedAt       DateTime   @updatedAt
   deletedAt       DateTime?
 
-  profile             Profile?
-  userRoles           UserRole[]
-  sessions            Session[]
-  organizationMembers OrganizationMember[]
-  subscriptions       Subscription[]
-  creditWallet        CreditWallet?
-  dashboardLayouts    DashboardLayout[]
-  notifications       Notification[]
-  auditLogs           AuditLog[]           @relation("AuditActor")
-  authoredPosts       Post[]               @relation("PostAuthor")
-  authoredResources   Resource[]           @relation("ResourceAuthor")
-  postComments        Comment[]            @relation("CommentAuthor")
-  moderatedComments   Comment[]            @relation("CommentModerator")
-  savedPosts          SavedPost[]
-  postVersions        PostVersion[]        @relation("PostVersionEditor")
-  parentLinks         ParentStudentLink[]  @relation("ParentUser")
-  studentLinks        ParentStudentLink[]  @relation("StudentUser")
-  teachingClassrooms  Classroom[]          @relation("ClassroomTeacher")
-  cart                Cart?
+  profile              Profile?
+  userRoles            UserRole[]
+  sessions             Session[]
+  organizationMembers  OrganizationMember[]
+  subscriptions        Subscription[]
+  creditWallet         CreditWallet?
+  dashboardLayouts     DashboardLayout[]
+  notifications        Notification[]
+  auditLogs            AuditLog[]             @relation("AuditActor")
+  authoredPosts        Post[]                 @relation("PostAuthor")
+  authoredResources    Resource[]             @relation("ResourceAuthor")
+  postComments         Comment[]              @relation("CommentAuthor")
+  moderatedComments    Comment[]              @relation("CommentModerator")
+  savedPosts           SavedPost[]
+  postVersions         PostVersion[]          @relation("PostVersionEditor")
+  parentLinks          ParentStudentLink[]    @relation("ParentUser")
+  studentLinks         ParentStudentLink[]    @relation("StudentUser")
+  teachingClassrooms   Classroom[]            @relation("ClassroomTeacher")
+  cart                 Cart?
   orders               Order[]
   entitlements         Entitlement[]
   productReviews       ProductReview[]
@@ -160,6 +160,12 @@ model User {
   gameActivities       GameActivity[]
   hostedGameSessions   GameSession[]
   classroomMemberships ClassroomMember[]
+  steamSubmissions     SteamSubmission[]      @relation("SteamAuthor")
+  moderatedSteam       SteamSubmission[]      @relation("SteamModerator")
+  courseEnrollments    CourseEnrollment[]
+  gamification         StudentGamification?
+  xpEvents             XpEvent[]
+  userBadges           UserBadge[]
 
   @@index([status])
   @@index([createdAt])
@@ -167,17 +173,17 @@ model User {
 }
 
 model Profile {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  phone        String?
-  bio          String?
-  schoolName   String?
-  subjectArea  String?
-  gradeLevel   String?
-  province     String?
-  storageUsedMb Int     @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  phone         String?
+  bio           String?
+  schoolName    String?
+  subjectArea   String?
+  gradeLevel    String?
+  province      String?
+  storageUsedMb Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -257,13 +263,13 @@ model Session {
 }
 
 model VerificationToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   email     String
-  tokenHash String   @unique
-  purpose   String   // "EMAIL_VERIFY" | "PASSWORD_RESET"
+  tokenHash String    @unique
+  purpose   String // "EMAIL_VERIFY" | "PASSWORD_RESET"
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([email, purpose])
   @@map("verification_tokens")
@@ -274,14 +280,14 @@ model VerificationToken {
 // ============================================================
 
 model Organization {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  domain      String?
-  logoUrl     String?
-  status      String   @default("ACTIVE")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  domain    String?
+  logoUrl   String?
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   members    OrganizationMember[]
   userRoles  UserRole[]
@@ -412,7 +418,7 @@ model CreditTransaction {
   id             String       @id @default(cuid())
   walletId       String
   type           CreditTxType
-  amount         Int          // positive for credit, negative for debit
+  amount         Int // positive for credit, negative for debit
   balanceAfter   Int
   reason         String
   idempotencyKey String       @unique
@@ -438,16 +444,16 @@ model SiteSetting {
 }
 
 model LandingSection {
-  id        String   @id @default(cuid())
-  key       String   @unique // e.g., "hero", "smart_search", "featured_tools", ...
-  titleVi   String
-  titleEn   String
+  id         String   @id @default(cuid())
+  key        String   @unique // e.g., "hero", "smart_search", "featured_tools", ...
+  titleVi    String
+  titleEn    String
   subtitleVi String?
   subtitleEn String?
-  isVisible Boolean  @default(true)
-  sortOrder Int      @default(0)
-  config    Json?
-  updatedAt DateTime @updatedAt
+  isVisible  Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  config     Json?
+  updatedAt  DateTime @updatedAt
 
   @@index([sortOrder])
   @@map("landing_sections")
@@ -458,7 +464,7 @@ model Category {
   slug      String   @unique
   nameVi    String
   nameEn    String
-  scope     String   // "BLOG" | "RESOURCE" | "PRODUCT" | "STEAM" | "COURSE"
+  scope     String // "BLOG" | "RESOURCE" | "PRODUCT" | "STEAM" | "COURSE"
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
 
@@ -494,12 +500,12 @@ model Post {
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
-  author     User          @relation("PostAuthor", fields: [authorId], references: [id])
-  category   Category?     @relation(fields: [categoryId], references: [id])
-  tags       PostTag[]
-  versions   PostVersion[]
-  comments   Comment[]
-  savedBy    SavedPost[]
+  author   User          @relation("PostAuthor", fields: [authorId], references: [id])
+  category Category?     @relation(fields: [categoryId], references: [id])
+  tags     PostTag[]
+  versions PostVersion[]
+  comments Comment[]
+  savedBy  SavedPost[]
 
   @@index([status, publishedAt])
   @@index([categoryId])
@@ -507,11 +513,11 @@ model Post {
 }
 
 model Tag {
-  id        String    @id @default(cuid())
-  slug      String    @unique
+  id        String   @id @default(cuid())
+  slug      String   @unique
   nameVi    String
   nameEn    String?
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   posts PostTag[]
 
@@ -585,7 +591,7 @@ model Resource {
   slug           String     @unique
   title          String
   description    String
-  resourceType   String     // "LESSON_PLAN" | "WORKSHEET" | "FLASHCARD" | "PPTX" | "EXAM" | ...
+  resourceType   String // "LESSON_PLAN" | "WORKSHEET" | "FLASHCARD" | "PPTX" | "EXAM" | ...
   gradeLevel     String
   subject        String
   textbookSeries String     @default("Kết nối tri thức")
@@ -616,16 +622,16 @@ model Resource {
 }
 
 model GameTemplate {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  nameVi      String
-  nameEn      String
-  description String
-  category    String
-  playCount   Int      @default(0)
-  isFeatured  Boolean  @default(false)
-  isSampleData Boolean @default(false)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  nameVi       String
+  nameEn       String
+  description  String
+  category     String
+  playCount    Int      @default(0)
+  isFeatured   Boolean  @default(false)
+  isSampleData Boolean  @default(false)
+  createdAt    DateTime @default(now())
 
   @@map("game_templates")
 }
@@ -635,13 +641,20 @@ model SteamProject {
   slug         String   @unique
   title        String
   summary      String
-  gradeBand    String   // "Mầm non" | "Tiểu học" | "THCS" | "THPT"
+  gradeBand    String // "Mầm non" | "Tiểu học" | "THCS" | "THPT"
   difficulty   String
   durationMin  Int      @default(45)
   pillars      String[] // ["S","T","E","A","M"]
+  materials    String[] @default([])
+  costLevel    String   @default("Thấp") // "Thấp" | "Trung bình" | "Cao"
+  groupMode    String   @default("Nhóm") // "Cá nhân" | "Nhóm"
+  groupSize    Int      @default(4)
+  safetyNote   String?
   isFeatured   Boolean  @default(false)
   isSampleData Boolean  @default(false)
   createdAt    DateTime @default(now())
+
+  submissions SteamSubmission[]
 
   @@map("steam_projects")
 }
@@ -661,32 +674,35 @@ model Course {
   isSampleData  Boolean  @default(false)
   createdAt     DateTime @default(now())
 
+  sections    CourseSection[]
+  enrollments CourseEnrollment[]
+
   @@map("courses")
 }
 
 model Product {
-  id             String   @id @default(cuid())
-  slug           String   @unique
-  title          String
-  summary        String
-  description    String?
-  productType    String   // "DIGITAL" | "BUNDLE" | "CREDIT_PACK" | "PLAN"
-  categoryName   String   @default("Học liệu số")
-  priceVnd       Int
-  salePriceVnd   Int?
-  creditGrant    Int      @default(0) // non-zero for CREDIT_PACK
-  planTierGrant  PlanTier? // non-null for PLAN upgrade product
-  fileKey        String?  // Cloudflare R2 object key or local storage ref
-  fileVersion    String   @default("1.0")
-  maxDownloads   Int      @default(10)
-  stockCount     Int?     // null = unlimited digital stock
-  soldCount      Int      @default(0)
-  ratingAvg      Float    @default(4.9)
-  isFlashSale    Boolean  @default(false)
-  isFeatured     Boolean  @default(false)
-  isSampleData   Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @default(now()) @updatedAt
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  summary       String
+  description   String?
+  productType   String // "DIGITAL" | "BUNDLE" | "CREDIT_PACK" | "PLAN"
+  categoryName  String    @default("Học liệu số")
+  priceVnd      Int
+  salePriceVnd  Int?
+  creditGrant   Int       @default(0) // non-zero for CREDIT_PACK
+  planTierGrant PlanTier? // non-null for PLAN upgrade product
+  fileKey       String? // Cloudflare R2 object key or local storage ref
+  fileVersion   String    @default("1.0")
+  maxDownloads  Int       @default(10)
+  stockCount    Int? // null = unlimited digital stock
+  soldCount     Int       @default(0)
+  ratingAvg     Float     @default(4.9)
+  isFlashSale   Boolean   @default(false)
+  isFeatured    Boolean   @default(false)
+  isSampleData  Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
 
   cartItems    CartItem[]
   orderItems   OrderItem[]
@@ -727,9 +743,9 @@ model Coupon {
   code         String       @unique
   description  String?
   discountType DiscountType @default(PERCENT)
-  value        Int          // percent (1..100) or fixed VND
+  value        Int // percent (1..100) or fixed VND
   minOrderVnd  Int          @default(0)
-  maxDiscount  Int?         // optional cap for PERCENT
+  maxDiscount  Int? // optional cap for PERCENT
   usageLimit   Int?
   usedCount    Int          @default(0)
   startsAt     DateTime?
@@ -768,13 +784,13 @@ model Order {
 }
 
 model OrderItem {
-  id            String @id @default(cuid())
-  orderId       String
-  productId     String
-  productTitle  String
-  unitPriceVnd  Int
-  quantity      Int    @default(1)
-  lineTotalVnd  Int
+  id           String @id @default(cuid())
+  orderId      String
+  productId    String
+  productTitle String
+  unitPriceVnd Int
+  quantity     Int    @default(1)
+  lineTotalVnd Int
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
@@ -870,8 +886,8 @@ model NewsletterSubscriber {
 model DashboardLayout {
   id        String   @id @default(cuid())
   userId    String
-  roleScope String   // "TEACHER" | "STUDENT" | "PARENT" | "ADMIN"
-  widgets   Json     // ordered array of { id, visible, size }
+  roleScope String // "TEACHER" | "STUDENT" | "PARENT" | "ADMIN"
+  widgets   Json // ordered array of { id, visible, size }
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -900,7 +916,7 @@ model AuditLog {
   id             String   @id @default(cuid())
   actorId        String?
   organizationId String?
-  action         String   // e.g. "AUTH_LOGIN", "BRANDING_UPDATED", "LANDING_UPDATED", "USER_ROLE_CHANGED"
+  action         String // e.g. "AUTH_LOGIN", "BRANDING_UPDATED", "LANDING_UPDATED", "USER_ROLE_CHANGED"
   targetType     String?
   targetId       String?
   metadata       Json?
@@ -924,7 +940,7 @@ model AiGeneration {
   id             String   @id @default(cuid())
   userId         String
   toolSlug       String
-  provider       String   // "GEMINI" | "SANDBOX"
+  provider       String // "GEMINI" | "SANDBOX"
   model          String
   promptInput    Json
   outputText     String
@@ -957,12 +973,12 @@ model FlashcardDeck {
 }
 
 model FlashcardItem {
-  id        String @id @default(cuid())
+  id        String  @id @default(cuid())
   deckId    String
   front     String
   back      String
   hint      String?
-  sortOrder Int    @default(0)
+  sortOrder Int     @default(0)
 
   deck FlashcardDeck @relation(fields: [deckId], references: [id], onDelete: Cascade)
 
@@ -980,7 +996,7 @@ model InteractiveWorksheet {
   timeLimitMin     Int        @default(30)
   maxAttempts      Int        @default(3)
   shuffleQuestions Boolean    @default(false)
-  questionsJson    Json       // array of typed interactive questions
+  questionsJson    Json // array of typed interactive questions
   visibility       Visibility @default(PUBLIC)
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
@@ -1083,7 +1099,7 @@ model GameActivity {
   templateSlug String     @default("speed-quiz")
   subject      String     @default("Tổng hợp")
   gradeLevel   String     @default("Tất cả")
-  itemsJson    Json       // array of { prompt, answer, options? }
+  itemsJson    Json // array of { prompt, answer, options? }
   playCount    Int        @default(0)
   visibility   Visibility @default(PUBLIC)
   createdAt    DateTime   @default(now())
@@ -1163,7 +1179,7 @@ model AttendanceRecord {
   id          String   @id @default(cuid())
   classroomId String
   memberId    String
-  dateKey     String   // YYYY-MM-DD
+  dateKey     String // YYYY-MM-DD
   status      String   @default("PRESENT") // "PRESENT" | "ABSENT" | "LATE" | "EXCUSED"
   note        String?
   recordedAt  DateTime @default(now())
@@ -1230,3 +1246,144 @@ model StudentRewardLog {
   @@map("student_reward_logs")
 }
 
+// ============================================================
+// 12. PHASE 9 — STEAM HUB, LMS & CHILD-SAFE GAMIFICATION
+// ============================================================
+
+model SteamSubmission {
+  id             String    @id @default(cuid())
+  projectId      String
+  authorId       String
+  title          String
+  description    String
+  imageUrl       String?
+  edpJson        Json // { ask, research, imagine, plan, create, test, improve, share } (8 EDP steps)
+  completedSteps Int       @default(0)
+  status         String    @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
+  moderatorNote  String?
+  moderatedById  String?
+  moderatedAt    DateTime?
+  likesCount     Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  project     SteamProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author      User         @relation("SteamAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  moderatedBy User?        @relation("SteamModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status])
+  @@index([authorId])
+  @@index([status, createdAt])
+  @@map("steam_submissions")
+}
+
+model CourseSection {
+  id       String @id @default(cuid())
+  courseId String
+  title    String
+  position Int    @default(0)
+
+  course  Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons CourseLesson[]
+
+  @@index([courseId, position])
+  @@map("course_sections")
+}
+
+model CourseLesson {
+  id          String  @id @default(cuid())
+  sectionId   String
+  title       String
+  contentType String  @default("VIDEO") // "VIDEO" | "TEXT" | "QUIZ"
+  videoUrl    String?
+  content     String?
+  quizJson    Json? // [{ prompt, options[], answer }]
+  durationMin Int     @default(10)
+  position    Int     @default(0)
+  isPreview   Boolean @default(false)
+
+  section  CourseSection    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@index([sectionId, position])
+  @@map("course_lessons")
+}
+
+model CourseEnrollment {
+  id              String    @id @default(cuid())
+  courseId        String
+  userId          String
+  progressPercent Int       @default(0)
+  lastLessonId    String?
+  completedAt     DateTime?
+  certificateCode String?   @unique
+  enrolledAt      DateTime  @default(now())
+
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@unique([courseId, userId])
+  @@index([userId])
+  @@map("course_enrollments")
+}
+
+model LessonProgress {
+  id              String    @id @default(cuid())
+  enrollmentId    String
+  lessonId        String
+  lastPositionSec Int       @default(0)
+  quizScore       Float?
+  completedAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  enrollment CourseEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson     CourseLesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+  @@map("lesson_progress")
+}
+
+model StudentGamification {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  xp             Int      @default(0)
+  level          Int      @default(1)
+  coins          Int      @default(0)
+  streakDays     Int      @default(0)
+  longestStreak  Int      @default(0)
+  lastActiveDate String? // YYYY-MM-DD
+  avatarJson     Json? // { emoji, color, frame }
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_gamification")
+}
+
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  source    String // "LESSON" | "COURSE" | "STEAM" | "GAME" | "QUEST" | "DAILY_LOGIN"
+  refKey    String // idempotency key, e.g. "lesson:<id>" or "quest:daily-login:2026-12-17"
+  amount    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, refKey])
+  @@index([userId, createdAt])
+  @@map("xp_events")
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeCode String
+  earnedAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeCode])
+  @@map("user_badges")
+}

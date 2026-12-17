@@ -43,7 +43,11 @@
 - [x] Lưu trò chơi vào PostgreSQL (`game_activities`, `/api/v1/games`) & Mở phòng thi đấu mã PIN 6 số (`game_sessions`, `game_participants`, `/api/v1/games/sessions`, `/api/v1/games/sessions/[pin]`)
 - [x] Cổng vào phòng học sinh (`/join`) & Phòng thi đấu trực tuyến (`/play/[pin]`) tính điểm streak phía máy chủ + tùy chọn ẩn/hiện bảng xếp hạng an toàn trẻ em
 
-## Giai đoạn 8–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 8: Quản lý lớp học, học sinh & kết nối phụ huynh
+## Giai đoạn 8 — Quản lý Lớp học, Học sinh, Điểm danh, Bảng điểm & Kết nối Phụ huynh
+- [x] CSDL PostgreSQL (`20261217084307_phase8_classroom_management`): `classroom_members`, `attendance_records`, `classroom_assignments`, `assignment_submissions`, `student_reward_logs`
+- [x] Không gian Quản lý Lớp học (`/teacher/classes`, `/api/v1/classrooms`, `/api/v1/classrooms/[id]`): Tạo lớp & mã lớp `EDU-XXXX`, thêm/nhập danh sách học sinh + gắn tài khoản, Điểm danh theo ngày, Giao bài tập (hệ số 1/2/3), Chấm điểm & phản hồi, Bảng điểm tự tính ĐTB trọng số + Xuất Excel (`.xlsx`), Khen thưởng huy hiệu tích cực (ACID Transaction)
+- [x] Cổng Phụ huynh xác minh phía máy chủ (`/parent`, `/api/v1/parent/children`): Cô lập dữ liệu chặt chẽ theo `status = VERIFIED`, hiển thị tỷ lệ chuyên cần, ĐTB trọng số, bài tập đã chấm, huy hiệu khen thưởng và gửi yêu cầu liên kết tài khoản con
+
+## Giai đoạn 9–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 9: STEAM Education Hub, LMS & Gamification an toàn trẻ em
 - [ ] GĐ 10–11: Creator Marketplace, Cộng đồng & Các module mở rộng

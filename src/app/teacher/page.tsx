@@ -32,6 +32,7 @@ export default async function TeacherPage() {
       label: 'Không gian Giáo viên',
       items: [
         { href: '/teacher', label: 'Tổng quan Dashboard' },
+        { href: '/teacher/classes', label: 'Quản lý Lớp học' },
         { href: '/ai', label: '25 Công cụ AI', badge: `${user.creditBalance} AI` },
         { href: '/documents', label: '19 Công cụ Tài liệu' },
         { href: '/design', label: 'Design Studio' },

@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- **Giai đoạn 8 — Quản lý Lớp học (`/teacher/classes`)**: Migration `20261217084307_phase8_classroom_management` bổ sung `classroom_members`, `attendance_records`, `classroom_assignments`, `assignment_submissions`, `student_reward_logs`; API `/api/v1/classrooms` và `/api/v1/classrooms/[id]` (kiểm tra quyền sở hữu lớp phía máy chủ); quản lý danh sách học sinh, điểm danh theo ngày, giao bài tập hệ số 1/2/3, chấm điểm, sổ điểm ĐTB trọng số xuất Excel (`.xlsx`) và khen thưởng huy hiệu tích cực trong ACID Transaction.
+- **Cổng Phụ huynh xác minh (`/parent`, `/api/v1/parent/children`)**: Cô lập quyền truy cập phía máy chủ chỉ cho phép phụ huynh xem dữ liệu của học sinh có liên kết `VERIFIED`, hiển thị tỷ lệ chuyên cần, điểm trung bình hệ số, bài tập đã chấm và huy hiệu khen thưởng thực tế.
+- Bộ test `src/tests/phase8-classrooms.test.ts` (tổng 26/26 tests đạt, 67 routes build thành công).
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

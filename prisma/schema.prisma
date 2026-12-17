@@ -159,6 +159,7 @@ model User {
   designProjects       DesignProject[]
   gameActivities       GameActivity[]
   hostedGameSessions   GameSession[]
+  classroomMemberships ClassroomMember[]
 
   @@index([status])
   @@index([createdAt])
@@ -319,8 +320,12 @@ model Classroom {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  teacher      User          @relation("ClassroomTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  organization Organization?         @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  teacher      User                  @relation("ClassroomTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  members      ClassroomMember[]
+  attendances  AttendanceRecord[]
+  assignments  ClassroomAssignment[]
+  rewards      StudentRewardLog[]
 
   @@index([teacherId])
   @@index([organizationId])
@@ -1125,3 +1130,103 @@ model GameParticipant {
   @@index([sessionId, score])
   @@map("game_participants")
 }
+
+// ============================================================
+// 11. PHASE 8 — CLASSROOM MANAGEMENT, GRADES, ATTENDANCE & REWARDS
+// ============================================================
+
+model ClassroomMember {
+  id           String   @id @default(cuid())
+  classroomId  String
+  userId       String?
+  role         String   @default("STUDENT") // "STUDENT" | "CO_TEACHER"
+  studentName  String
+  studentCode  String?
+  groupName    String?
+  rewardPoints Int      @default(0)
+  starsCount   Int      @default(0)
+  teacherNote  String?
+  joinedAt     DateTime @default(now())
+
+  classroom   Classroom              @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  user        User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  attendances AttendanceRecord[]
+  submissions AssignmentSubmission[]
+  rewards     StudentRewardLog[]
+
+  @@index([classroomId])
+  @@index([userId])
+  @@map("classroom_members")
+}
+
+model AttendanceRecord {
+  id          String   @id @default(cuid())
+  classroomId String
+  memberId    String
+  dateKey     String   // YYYY-MM-DD
+  status      String   @default("PRESENT") // "PRESENT" | "ABSENT" | "LATE" | "EXCUSED"
+  note        String?
+  recordedAt  DateTime @default(now())
+
+  classroom Classroom       @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  member    ClassroomMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([classroomId, memberId, dateKey])
+  @@index([classroomId, dateKey])
+  @@map("attendance_records")
+}
+
+model ClassroomAssignment {
+  id          String    @id @default(cuid())
+  classroomId String
+  title       String
+  description String?
+  dueDate     DateTime?
+  maxScore    Float     @default(10)
+  coefficient Int       @default(1) // Hệ số điểm: 1 (Thường xuyên), 2 (Giữa kỳ), 3 (Cuối kỳ)
+  status      String    @default("PUBLISHED") // "PUBLISHED" | "CLOSED"
+  createdAt   DateTime  @default(now())
+
+  classroom   Classroom              @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  submissions AssignmentSubmission[]
+
+  @@index([classroomId, createdAt])
+  @@map("classroom_assignments")
+}
+
+model AssignmentSubmission {
+  id              String    @id @default(cuid())
+  assignmentId    String
+  memberId        String
+  content         String?
+  score           Float?
+  teacherFeedback String?
+  status          String    @default("PENDING") // "PENDING" | "SUBMITTED" | "GRADED"
+  submittedAt     DateTime?
+  gradedAt        DateTime?
+
+  assignment ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  member     ClassroomMember     @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, memberId])
+  @@index([memberId])
+  @@map("assignment_submissions")
+}
+
+model StudentRewardLog {
+  id          String   @id @default(cuid())
+  classroomId String
+  memberId    String
+  points      Int      @default(5)
+  badgeTitle  String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  classroom Classroom       @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  member    ClassroomMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, createdAt])
+  @@index([memberId])
+  @@map("student_reward_logs")
+}
+

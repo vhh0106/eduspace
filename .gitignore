@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Uploads (local dev storage adapter)
+.local-storage/
+
+# Logs & Test artifacts
+npm-debug.log*
+coverage/
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

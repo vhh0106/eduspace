@@ -1,0 +1,81 @@
+export interface IntegrationStatus {
+  key: string;
+  label: string;
+  configured: boolean;
+  mode: 'LIVE' | 'SANDBOX_ADAPTER';
+  requiredEnv: string[];
+}
+
+export function getExternalIntegrationsStatus(): IntegrationStatus[] {
+  return [
+    {
+      key: 'gemini',
+      label: 'Google Gemini API (25 Công cụ AI)',
+      configured: Boolean(process.env.GEMINI_API_KEY),
+      mode: process.env.GEMINI_API_KEY ? 'LIVE' : 'SANDBOX_ADAPTER',
+      requiredEnv: ['GEMINI_API_KEY'],
+    },
+    {
+      key: 'r2',
+      label: 'Cloudflare R2 Storage (vhhedu.tech)',
+      configured: Boolean(
+        process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
+      ),
+      mode:
+        process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
+          ? 'LIVE'
+          : 'SANDBOX_ADAPTER',
+      requiredEnv: ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET_NAME'],
+    },
+    {
+      key: 'email',
+      label: 'Email Service (Resend / SMTP)',
+      configured: Boolean(process.env.RESEND_API_KEY),
+      mode: process.env.RESEND_API_KEY ? 'LIVE' : 'SANDBOX_ADAPTER',
+      requiredEnv: ['RESEND_API_KEY', 'EMAIL_FROM'],
+    },
+    {
+      key: 'payments',
+      label: 'Cổng thanh toán (VietQR / VNPay / MoMo / Stripe)',
+      configured: Boolean(
+        process.env.VNPAY_TMN_CODE ||
+          process.env.MOMO_PARTNER_CODE ||
+          process.env.STRIPE_SECRET_KEY ||
+          process.env.VIETQR_ACCOUNT_NO
+      ),
+      mode:
+        process.env.VNPAY_TMN_CODE ||
+        process.env.MOMO_PARTNER_CODE ||
+        process.env.STRIPE_SECRET_KEY ||
+        process.env.VIETQR_ACCOUNT_NO
+          ? 'LIVE'
+          : 'SANDBOX_ADAPTER',
+      requiredEnv: ['VIETQR_ACCOUNT_NO', 'VNPAY_TMN_CODE', 'MOMO_PARTNER_CODE', 'STRIPE_SECRET_KEY'],
+    },
+  ];
+}
+
+export async function sendTransactionalEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<{ delivered: boolean; mode: 'LIVE' | 'SANDBOX_ADAPTER' }> {
+  if (!process.env.RESEND_API_KEY) {
+    console.info(`[Email Sandbox Adapter] To=${params.to} | Subject=${params.subject}`);
+    return { delivered: true, mode: 'SANDBOX_ADAPTER' };
+  }
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM || 'EduSpace <no-reply@vhhedu.tech>',
+      to: [params.to],
+      subject: params.subject,
+      html: params.html,
+    }),
+  });
+  return { delivered: res.ok, mode: 'LIVE' };
+}

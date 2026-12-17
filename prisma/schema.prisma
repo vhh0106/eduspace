@@ -1,0 +1,609 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum RoleCode {
+  GUEST
+  STUDENT
+  TEACHER
+  PARENT
+  CREATOR
+  SCHOOL
+  EDITOR
+  MODERATOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum Visibility {
+  PUBLIC
+  ORGANIZATION
+  CLASSROOM
+  PRIVATE
+}
+
+enum PlanTier {
+  FREE
+  BASIC
+  PRO
+  SCHOOL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+  EXPIRED
+}
+
+enum CreditTxType {
+  GRANT
+  CONSUME
+  PURCHASE
+  REFUND
+  ADJUSTMENT
+}
+
+enum PublishStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ParentLinkStatus {
+  PENDING
+  VERIFIED
+  REVOKED
+}
+
+// ============================================================
+// 1. AUTHENTICATION & RBAC
+// ============================================================
+
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  passwordHash    String
+  fullName        String
+  avatarUrl       String?
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  preferredLocale String     @default("vi")
+  preferredTheme  String     @default("light")
+  lastLoginAt     DateTime?
+  isSampleData    Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+
+  profile             Profile?
+  userRoles           UserRole[]
+  sessions            Session[]
+  organizationMembers OrganizationMember[]
+  subscriptions       Subscription[]
+  creditWallet        CreditWallet?
+  dashboardLayouts    DashboardLayout[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]           @relation("AuditActor")
+  authoredPosts       Post[]               @relation("PostAuthor")
+  authoredResources   Resource[]           @relation("ResourceAuthor")
+  parentLinks         ParentStudentLink[]  @relation("ParentUser")
+  studentLinks        ParentStudentLink[]  @relation("StudentUser")
+  teachingClassrooms  Classroom[]          @relation("ClassroomTeacher")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Profile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  phone        String?
+  bio          String?
+  schoolName   String?
+  subjectArea  String?
+  gradeLevel   String?
+  province     String?
+  storageUsedMb Int     @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        RoleCode @unique
+  nameVi      String
+  nameEn      String
+  description String?
+  rank        Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  module      String
+  description String?
+  createdAt   DateTime @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+model UserRole {
+  id             String   @id @default(cuid())
+  userId         String
+  roleId         String
+  organizationId String?
+  assignedAt     DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role          @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  email     String
+  tokenHash String   @unique
+  purpose   String   // "EMAIL_VERIFY" | "PASSWORD_RESET"
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+  @@map("verification_tokens")
+}
+
+// ============================================================
+// 2. ORGANIZATION & CLASSROOM CORE
+// ============================================================
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  domain      String?
+  logoUrl     String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members    OrganizationMember[]
+  userRoles  UserRole[]
+  classrooms Classroom[]
+  resources  Resource[]
+  auditLogs  AuditLog[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  title          String?
+  joinedAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+model Classroom {
+  id             String     @id @default(cuid())
+  organizationId String?
+  teacherId      String
+  name           String
+  code           String     @unique
+  subject        String?
+  gradeLevel     String?
+  studentCount   Int        @default(0)
+  visibility     Visibility @default(CLASSROOM)
+  isArchived     Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  teacher      User          @relation("ClassroomTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
+  @@index([organizationId])
+  @@map("classrooms")
+}
+
+model ParentStudentLink {
+  id         String           @id @default(cuid())
+  parentId   String
+  studentId  String
+  status     ParentLinkStatus @default(PENDING)
+  verifiedAt DateTime?
+  createdAt  DateTime         @default(now())
+
+  parent  User @relation("ParentUser", fields: [parentId], references: [id], onDelete: Cascade)
+  student User @relation("StudentUser", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, studentId])
+  @@index([parentId, status])
+  @@map("parent_student_links")
+}
+
+// ============================================================
+// 3. SUBSCRIPTIONS & AI CREDIT WALLET
+// ============================================================
+
+model Plan {
+  id             String   @id @default(cuid())
+  tier           PlanTier @unique
+  nameVi         String
+  nameEn         String
+  descriptionVi  String
+  descriptionEn  String
+  priceMonthly   Int      @default(0) // VND
+  priceYearly    Int      @default(0) // VND
+  aiCreditsMonth Int      @default(20)
+  maxClassrooms  Int      @default(1)
+  maxGames       Int      @default(5)
+  storageLimitMb Int      @default(500)
+  isCustom       Boolean  @default(false)
+  isHighlighted  Boolean  @default(false)
+  featuresJson   Json
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  userId             String
+  planId             String
+  status             SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+model CreditWallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Int      @default(20)
+  updatedAt DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions CreditTransaction[]
+
+  @@map("credit_wallets")
+}
+
+model CreditTransaction {
+  id             String       @id @default(cuid())
+  walletId       String
+  type           CreditTxType
+  amount         Int          // positive for credit, negative for debit
+  balanceAfter   Int
+  reason         String
+  idempotencyKey String       @unique
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+
+  wallet CreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+  @@map("credit_transactions")
+}
+
+// ============================================================
+// 4. CMS, BRANDING, CATALOG & PUBLIC SHOWCASE
+// ============================================================
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model LandingSection {
+  id        String   @id @default(cuid())
+  key       String   @unique // e.g., "hero", "smart_search", "featured_tools", ...
+  titleVi   String
+  titleEn   String
+  subtitleVi String?
+  subtitleEn String?
+  isVisible Boolean  @default(true)
+  sortOrder Int      @default(0)
+  config    Json?
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@map("landing_sections")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameVi    String
+  nameEn    String
+  scope     String   // "BLOG" | "RESOURCE" | "PRODUCT" | "STEAM" | "COURSE"
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  posts Post[]
+
+  @@index([scope])
+  @@map("categories")
+}
+
+model Post {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  titleVi      String
+  titleEn      String?
+  excerptVi    String?
+  contentVi    String
+  coverImage   String?
+  status       PublishStatus @default(DRAFT)
+  publishedAt  DateTime?
+  viewCount    Int           @default(0)
+  authorId     String
+  categoryId   String?
+  seoTitle     String?
+  seoDesc      String?
+  isSampleData Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  author   User      @relation("PostAuthor", fields: [authorId], references: [id])
+  category Category? @relation(fields: [categoryId], references: [id])
+
+  @@index([status, publishedAt])
+  @@map("posts")
+}
+
+model Resource {
+  id             String     @id @default(cuid())
+  slug           String     @unique
+  title          String
+  description    String
+  resourceType   String     // "LESSON_PLAN" | "WORKSHEET" | "FLASHCARD" | "PPTX" | "EXAM" | ...
+  gradeLevel     String
+  subject        String
+  fileFormat     String
+  isFree         Boolean    @default(true)
+  priceVnd       Int        @default(0)
+  downloadCount  Int        @default(0)
+  ratingAvg      Float      @default(5.0)
+  visibility     Visibility @default(PUBLIC)
+  authorId       String
+  organizationId String?
+  isSampleData   Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  author       User          @relation("ResourceAuthor", fields: [authorId], references: [id])
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([visibility, createdAt])
+  @@index([subject, gradeLevel])
+  @@map("resources")
+}
+
+model GameTemplate {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameVi      String
+  nameEn      String
+  description String
+  category    String
+  playCount   Int      @default(0)
+  isFeatured  Boolean  @default(false)
+  isSampleData Boolean @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("game_templates")
+}
+
+model SteamProject {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  summary      String
+  gradeBand    String   // "Mầm non" | "Tiểu học" | "THCS" | "THPT"
+  difficulty   String
+  durationMin  Int      @default(45)
+  pillars      String[] // ["S","T","E","A","M"]
+  isFeatured   Boolean  @default(false)
+  isSampleData Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@map("steam_projects")
+}
+
+model Course {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  title         String
+  summary       String
+  instructor    String
+  level         String
+  lessonsCount  Int      @default(0)
+  priceVnd      Int      @default(0)
+  ratingAvg     Float    @default(4.9)
+  enrolledCount Int      @default(0)
+  isFeatured    Boolean  @default(false)
+  isSampleData  Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@map("courses")
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  summary      String
+  productType  String   // "DIGITAL" | "SUBSCRIPTION" | "BUNDLE"
+  priceVnd     Int
+  salePriceVnd Int?
+  soldCount    Int      @default(0)
+  ratingAvg    Float    @default(4.9)
+  isFeatured   Boolean  @default(false)
+  isSampleData Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@map("products")
+}
+
+model Testimonial {
+  id           String   @id @default(cuid())
+  authorName   String
+  authorRole   String
+  schoolOrOrg  String
+  quoteVi      String
+  quoteEn      String
+  rating       Int      @default(5)
+  isVerified   Boolean  @default(true)
+  isSampleData Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@map("testimonials")
+}
+
+model NewsletterSubscriber {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  locale       String   @default("vi")
+  subscribedAt DateTime @default(now())
+
+  @@map("newsletter_subscribers")
+}
+
+// ============================================================
+// 5. DASHBOARD LAYOUTS, NOTIFICATIONS & AUDIT LOGS
+// ============================================================
+
+model DashboardLayout {
+  id        String   @id @default(cuid())
+  userId    String
+  roleScope String   // "TEACHER" | "STUDENT" | "PARENT" | "ADMIN"
+  widgets   Json     // ordered array of { id, visible, size }
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleScope])
+  @@map("dashboard_layouts")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String    @default("INFO") // "INFO" | "SUCCESS" | "WARNING"
+  actionUrl String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorId        String?
+  organizationId String?
+  action         String   // e.g. "AUTH_LOGIN", "BRANDING_UPDATED", "LANDING_UPDATED", "USER_ROLE_CHANGED"
+  targetType     String?
+  targetId       String?
+  metadata       Json?
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  actor        User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+  @@index([actorId])
+  @@index([organizationId])
+  @@map("audit_logs")
+}

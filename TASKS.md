@@ -19,7 +19,7 @@
 - [x] Trang Hồ sơ người dùng (`/dashboard/profile`) & Điều hướng thông minh theo vai trò (`/dashboard`, `/teacher`, `/student`, `/parent`)
 - [x] Dashboard Giáo viên (widget cấu hình lưu DB, 10 nút Tạo nhanh, lớp học & tài liệu thực từ PostgreSQL)
 - [x] Admin Dashboard (Sidebar 40 phân hệ phân nhóm + Tổng quan KPI thực tế + Quản lý người dùng/10-Role RBAC + White-label Branding + Landing CMS + Audit Log)
-- [ ] Blog CMS & SEO đầy đủ (CRUD bài viết, lịch sử phiên bản, kiểm duyệt bình luận, sitemap XML, JSON-LD)
+- [x] Blog CMS & SEO đầy đủ (14 danh mục, CRUD bài viết, lịch sử phiên bản & khôi phục, bình luận + kiểm duyệt, lưu bài viết, mục lục tự động, `sitemap.xml`, `robots.txt`, Open Graph, Canonical URL, JSON-LD `Article`)
 
 ## Giai đoạn 3–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 3: E-commerce, Cổng thanh toán (VietQR/VNPay/MoMo/ZaloPay/Stripe) & 4 Gói thành viên SaaS

@@ -22,7 +22,7 @@ const ADMIN_40_GROUPS: NavGroup[] = [
   {
     label: 'Nội dung & Học thuật (07–13)',
     items: [
-      { href: '/blog', label: '07–08. Quản lý Blog & Danh mục' },
+      { href: '/admin/blog', label: '07–08. Quản lý Blog & Bình luận' },
       { href: '/resources', label: '09. Quản lý Học liệu' },
       { href: '/games', label: '10–11. Trò chơi & Bài tập', badge: 'GĐ 5–7' },
       { href: '/steam', label: '12–13. STEAM & Khóa học LMS', badge: 'GĐ 9' },

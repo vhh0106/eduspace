@@ -67,6 +67,12 @@ enum PublishStatus {
   ARCHIVED
 }
 
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum ParentLinkStatus {
   PENDING
   VERIFIED
@@ -104,6 +110,10 @@ model User {
   auditLogs           AuditLog[]           @relation("AuditActor")
   authoredPosts       Post[]               @relation("PostAuthor")
   authoredResources   Resource[]           @relation("ResourceAuthor")
+  postComments        Comment[]            @relation("CommentAuthor")
+  moderatedComments   Comment[]            @relation("CommentModerator")
+  savedPosts          SavedPost[]
+  postVersions        PostVersion[]        @relation("PostVersionEditor")
   parentLinks         ParentStudentLink[]  @relation("ParentUser")
   studentLinks        ParentStudentLink[]  @relation("StudentUser")
   teachingClassrooms  Classroom[]          @relation("ClassroomTeacher")
@@ -412,29 +422,115 @@ model Category {
 }
 
 model Post {
-  id           String        @id @default(cuid())
-  slug         String        @unique
-  titleVi      String
-  titleEn      String?
-  excerptVi    String?
-  contentVi    String
-  coverImage   String?
-  status       PublishStatus @default(DRAFT)
-  publishedAt  DateTime?
-  viewCount    Int           @default(0)
-  authorId     String
-  categoryId   String?
-  seoTitle     String?
-  seoDesc      String?
-  isSampleData Boolean       @default(false)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id                  String        @id @default(cuid())
+  slug                String        @unique
+  titleVi             String
+  titleEn             String?
+  excerptVi           String?
+  contentVi           String
+  coverImage          String?
+  status              PublishStatus @default(DRAFT)
+  publishedAt         DateTime?
+  scheduledAt         DateTime?
+  viewCount           Int           @default(0)
+  readingMinutes      Int           @default(3)
+  authorId            String
+  categoryId          String?
+  seoTitle            String?
+  seoDesc             String?
+  canonicalUrl        String?
+  ogImage             String?
+  attachmentUrl       String?
+  embeddedGameSlug    String?
+  embeddedWorksheetId String?
+  isSampleData        Boolean       @default(false)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
-  author   User      @relation("PostAuthor", fields: [authorId], references: [id])
-  category Category? @relation(fields: [categoryId], references: [id])
+  author     User          @relation("PostAuthor", fields: [authorId], references: [id])
+  category   Category?     @relation(fields: [categoryId], references: [id])
+  tags       PostTag[]
+  versions   PostVersion[]
+  comments   Comment[]
+  savedBy    SavedPost[]
 
   @@index([status, publishedAt])
+  @@index([categoryId])
   @@map("posts")
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  nameVi    String
+  nameEn    String?
+  createdAt DateTime  @default(now())
+
+  posts PostTag[]
+
+  @@map("tags")
+}
+
+model PostTag {
+  postId String
+  tagId  String
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tags")
+}
+
+model PostVersion {
+  id            String   @id @default(cuid())
+  postId        String
+  versionNumber Int
+  titleVi       String
+  excerptVi     String?
+  contentVi     String
+  changeNote    String?
+  editorId      String
+  createdAt     DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  editor User @relation("PostVersionEditor", fields: [editorId], references: [id])
+
+  @@unique([postId, versionNumber])
+  @@index([postId, createdAt])
+  @@map("post_versions")
+}
+
+model Comment {
+  id            String        @id @default(cuid())
+  postId        String
+  authorId      String?
+  guestName     String?
+  content       String
+  status        CommentStatus @default(PENDING)
+  moderatedById String?
+  moderatedAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  post        Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author      User? @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  moderatedBy User? @relation("CommentModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@index([postId, status, createdAt])
+  @@map("comments")
+}
+
+model SavedPost {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@map("saved_posts")
 }
 
 model Resource {

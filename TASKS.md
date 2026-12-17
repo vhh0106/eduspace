@@ -21,8 +21,11 @@
 - [x] Admin Dashboard (Sidebar 40 phân hệ phân nhóm + Tổng quan KPI thực tế + Quản lý người dùng/10-Role RBAC + White-label Branding + Landing CMS + Audit Log)
 - [x] Blog CMS & SEO đầy đủ (14 danh mục, CRUD bài viết, lịch sử phiên bản & khôi phục, bình luận + kiểm duyệt, lưu bài viết, mục lục tự động, `sitemap.xml`, `robots.txt`, Open Graph, Canonical URL, JSON-LD `Article`)
 
-## Giai đoạn 3–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 3: E-commerce, Cổng thanh toán (VietQR/VNPay/MoMo/ZaloPay/Stripe) & 4 Gói thành viên SaaS
+## Giai đoạn 3 — E-commerce, Thanh toán Server-side, Sản phẩm số & Deploy Production
+- [x] Cấu hình deploy Hybrid (`vercel.json` vùng `sin1`, `vercel-build`, `Dockerfile`, `docs/DEPLOYMENT.md` cho Vercel + PostgreSQL Neon/Supabase + Cloudflare DNS/R2 `vhhedu.tech`)
+- [x] E-commerce, Giỏ hàng DB, Mã giảm giá (`EDUSPACE20`, `GIAOVIEN50K`), Thanh toán xác minh Webhook HMAC-SHA256 phía máy chủ (VietQR/VNPay/MoMo/ZaloPay/Stripe), Sản phẩm số có License Key + Giới hạn lượt tải + Watermark, Nâng cấp gói & Sổ cái AI Credit trong ACID Transaction
+
+## Giai đoạn 4–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 4: 30 Tiện ích lớp học & 19 Công cụ xử lý tài liệu
 - [ ] GĐ 5: 25 Công cụ AI (Gemini API), Flashcard Builder & Interactive Worksheet Builder
 - [ ] GĐ 6: Kho học liệu số & Education Design Studio

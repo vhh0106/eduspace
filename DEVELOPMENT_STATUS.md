@@ -1,28 +1,26 @@
 # EduSpace — Trạng Thái Phát Triển (`DEVELOPMENT_STATUS.md`)
 
 > **Cập nhật lần cuối**: 2026-12-17  
-> **Giai đoạn hiện tại**: Đã hoàn thành **Giai đoạn 1 & Giai đoạn 2** (Kiến trúc, Design System, PostgreSQL/Prisma, Auth/RBAC 10 vai trò, Landing Page CMS, Dashboards theo vai trò, Admin Core, Blog CMS & SEO)  
-> **Domain mục tiêu**: `vhhedu.tech` (Cloudflare)  
+> **Giai đoạn hiện tại**: Đã hoàn thành **Giai đoạn 1, 2 & 3** + **Cấu hình Deploy Production** (`vercel.json` vùng `sin1`, `Dockerfile`, `docs/DEPLOYMENT.md`)  
+> **Domain mục tiêu**: `vhhedu.tech` (Cloudflare `vhhmmo@gmail.com`)  
 > **Repository**: `https://github.com/vhh0106/eduspace`
 
 ## 1. Đã hoàn thành & kiểm thử
-- **12 tài liệu kỹ thuật & quản trị**: `docs/PROJECT_OVERVIEW.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DESIGN_SYSTEM.md`, `API_SPECIFICATION.md`, `USER_ROLES.md`, `SECURITY.md`, `ROADMAP.md`, cùng `TASKS.md`, `CHANGELOG.md`, `DEVELOPMENT_STATUS.md`.
-- **Cơ sở dữ liệu PostgreSQL 16 + Prisma ORM**: Migrations `20261217022023_init` & `20261217024010_blog_cms_seo`; seed 10 vai trò RBAC, 23 quyền hạn, 4 gói SaaS, Branding mặc định, 15 khối Landing CMS, 14 danh mục Blog, thẻ tag, bài viết mẫu có lịch sử phiên bản & bình luận.
-- **Xác thực & Phân quyền (Auth + 10-Role RBAC)**: Đăng ký, đăng nhập, đăng xuất, quên mật khẩu, phiên HTTP-only DB, kiểm tra quyền server-side (`401`/`403`) và chống leo thang đặc quyền `ADMIN`/`SUPER_ADMIN`.
-- **Design System & Giao diện chung**: Light/Dark Mode, i18n VI/EN, White-label CSS tokens, bộ component dùng chung WCAG 2.2 AA, Header + Mega Menu, Footer, Command Palette (`⌘K`), WorkspaceShell cho Giáo viên / Học sinh (`Nunito`) / Phụ huynh / Admin.
-- **MVP 1–6**: Landing Page 17 khu vực động, Auth, Profile, Teacher/Student/Parent Dashboards, Admin Dashboard (KPI, RBAC Users, Landing CMS, White-label Branding, Audit Log) và **Blog CMS + SEO** (`/blog`, `/blog/[slug]`, `/admin/blog`, lịch sử phiên bản & khôi phục, kiểm duyệt bình luận, lưu bài viết, mục lục tự động, `sitemap.xml`, `robots.txt`, JSON-LD `Article`).
-- **Kiểm định**: `tsc --noEmit` (0 lỗi), `next lint` (0 lỗi/cảnh báo), `vitest run` (9/9 tests đạt), `next build` (thành công 35 routes), E2E HTTP/RBAC/SEO smoke test đạt.
+- **13 tài liệu kỹ thuật & triển khai**: 12 tài liệu thiết kế ban đầu + `docs/DEPLOYMENT.md` hướng dẫn chi tiết Vercel + Neon/Supabase PostgreSQL + Cloudflare DNS/R2.
+- **CSDL PostgreSQL 16 + Prisma ORM**: 3 migrations (`init`, `blog_cms_seo`, `ecommerce_subscriptions`); seed 10 vai trò RBAC, 4 gói SaaS, 14 danh mục Blog, sản phẩm số, gói AI Credit và mã giảm giá.
+- **MVP 1–9 hoạt động thật**: Landing Page 17 khu vực CMS động, Auth & 10-Role RBAC, Profile, Dashboards (Teacher/Student/Parent/Admin), Blog CMS + SEO (`sitemap.xml`, `robots.txt`, JSON-LD `Article`), và **E-commerce + Thanh toán Server-side** (`/shop`, `/checkout`, `/orders`, `/api/v1/cart`, `/api/v1/coupons/validate`, `/api/v1/orders`, `/api/v1/payments/webhook/[provider]` xác minh HMAC-SHA256 + ACID Idempotency, `/api/v1/downloads/[entitlementId]` kèm License Key & Watermark).
+- **Kiểm định**: `tsc --noEmit` (0 lỗi), `next lint` (0 lỗi/cảnh báo), `vitest run` (**12/12 tests đạt**), `next build` (**43 routes thành công**).
 
 ## 2. Dịch vụ / Biến môi trường bên ngoài cần cung cấp khi lên Production
 | Biến môi trường | Trạng thái hiện tại | Ghi chú |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL 16 cục bộ cho Dev | Cần chuỗi PostgreSQL Production khi deploy |
+| `DATABASE_URL` | PostgreSQL 16 cục bộ cho Dev | Cần chuỗi PostgreSQL Neon/Supabase khi deploy Vercel |
 | `SESSION_SECRET` | Giá trị Dev trong `.env` | Cần chuỗi ngẫu nhiên ≥ 32 ký tự ở Production |
-| `GEMINI_API_KEY` | Chưa cấu hình (`SANDBOX_ADAPTER`) | Cần key thật khi triển khai 25 công cụ AI (GĐ 5) |
-| `R2_*` (Cloudflare R2) | Chưa cấu hình (`SANDBOX_ADAPTER`) | Cần bucket R2 của `vhhedu.tech` cho upload/Signed URL |
-| `VNPAY_*`, `MOMO_*`, `STRIPE_*`, `VIETQR_*` | Chưa cấu hình (`SANDBOX_ADAPTER`) | Kích hoạt ở GĐ 3 theo cổng đăng ký thực tế |
+| `GEMINI_API_KEY` | Chưa cấu hình (`SANDBOX_ADAPTER`) | Cần key thật cho 25 công cụ AI (GĐ 5) |
+| `R2_*` (Cloudflare R2) | Chưa cấu hình (`SANDBOX_ADAPTER`) | Bucket R2 trên Cloudflare `vhhmmo@gmail.com` cho file lớn (0đ egress) |
+| `VIETQR_*`, `VNPAY_*`, `MOMO_*`, `STRIPE_*` | Chưa cấu hình (`SANDBOX_ADAPTER`) | Kích hoạt theo từng cổng thanh toán đã đăng ký |
 | `RESEND_API_KEY` | Chưa cấu hình (`SANDBOX_ADAPTER`) | Dùng cho email xác thực & hóa đơn |
 
 ## 3. Công việc tiếp theo
-1. Triển khai **Giai đoạn 3**: E-commerce, giỏ hàng, mã giảm giá, thanh toán server-side (VietQR/VNPay/MoMo/Stripe) và nâng cấp gói thành viên / mua thêm AI Credit.
-2. Triển khai **Giai đoạn 4**: 30 Tiện ích lớp học (Classroom Screen) & 19 Công cụ xử lý tài liệu.
+1. Deploy repo `vhh0106/eduspace` lên **Vercel + Neon/Supabase** và trỏ DNS `vhhedu.tech` trên Cloudflare `vhhmmo@gmail.com` (theo `docs/DEPLOYMENT.md`).
+2. Triển khai **Giai đoạn 4**: 30 Tiện ích lớp học (Classroom Screen toàn màn hình) & 19 Công cụ xử lý tài liệu (Word/PDF/PPTX/Excel, trộn nhiều mã đề).

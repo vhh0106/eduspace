@@ -2,6 +2,15 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- **Deploy Production Hybrid**: `vercel.json` (region `sin1`), `vercel-build` tự động chạy `prisma migrate deploy`, `Dockerfile` và `docs/DEPLOYMENT.md` cho Vercel + PostgreSQL + Cloudflare DNS/R2 (`vhhedu.tech`).
+- **E-commerce, Thanh toán Server-side & Gói Thành viên**: Migration `20261217031938_ecommerce_subscriptions` (`carts`, `cart_items`, `coupons`, `orders`, `order_items`, `payments`, `entitlements`, `product_reviews`).
+- APIs: `/api/v1/cart`, `/api/v1/coupons/validate`, `/api/v1/orders`, `/api/v1/payments/webhook/[provider]` (xác minh HMAC-SHA256 + ACID Idempotency), `/api/v1/downloads/[entitlementId]` (License Key, giới hạn lượt tải, Watermark, R2 adapter).
+- Giao diện `/shop`, `/checkout` (kèm VietQR & kiểm thử Webhook HMAC Dev) và `/orders` (Thư viện sản phẩm số, Lịch sử đơn hàng & Sổ cái AI Credit).
+- Kiểm thử Vitest cho Coupon, HMAC Webhook và ACID Idempotency (`12/12 tests` đạt).
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

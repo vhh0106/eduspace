@@ -79,6 +79,35 @@ enum ParentLinkStatus {
   REVOKED
 }
 
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  VIETQR
+  VNPAY
+  MOMO
+  ZALOPAY
+  BANK_TRANSFER
+  STRIPE
+  SANDBOX
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED_VND
+}
+
 // ============================================================
 // 1. AUTHENTICATION & RBAC
 // ============================================================
@@ -117,6 +146,10 @@ model User {
   parentLinks         ParentStudentLink[]  @relation("ParentUser")
   studentLinks        ParentStudentLink[]  @relation("StudentUser")
   teachingClassrooms  Classroom[]          @relation("ClassroomTeacher")
+  cart                Cart?
+  orders              Order[]
+  entitlements        Entitlement[]
+  productReviews      ProductReview[]
 
   @@index([status])
   @@index([createdAt])
@@ -611,20 +644,178 @@ model Course {
 }
 
 model Product {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  title        String
-  summary      String
-  productType  String   // "DIGITAL" | "SUBSCRIPTION" | "BUNDLE"
-  priceVnd     Int
-  salePriceVnd Int?
-  soldCount    Int      @default(0)
-  ratingAvg    Float    @default(4.9)
-  isFeatured   Boolean  @default(false)
-  isSampleData Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  summary        String
+  description    String?
+  productType    String   // "DIGITAL" | "BUNDLE" | "CREDIT_PACK" | "PLAN"
+  categoryName   String   @default("Học liệu số")
+  priceVnd       Int
+  salePriceVnd   Int?
+  creditGrant    Int      @default(0) // non-zero for CREDIT_PACK
+  planTierGrant  PlanTier? // non-null for PLAN upgrade product
+  fileKey        String?  // Cloudflare R2 object key or local storage ref
+  fileVersion    String   @default("1.0")
+  maxDownloads   Int      @default(10)
+  stockCount     Int?     // null = unlimited digital stock
+  soldCount      Int      @default(0)
+  ratingAvg      Float    @default(4.9)
+  isFlashSale    Boolean  @default(false)
+  isFeatured     Boolean  @default(false)
+  isSampleData   Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
 
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  entitlements Entitlement[]
+  reviews      ProductReview[]
+
+  @@index([productType, isFeatured])
   @@map("products")
+}
+
+model Cart {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  updatedAt DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  quantity  Int      @default(1)
+  addedAt   DateTime @default(now())
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+model Coupon {
+  id           String       @id @default(cuid())
+  code         String       @unique
+  description  String?
+  discountType DiscountType @default(PERCENT)
+  value        Int          // percent (1..100) or fixed VND
+  minOrderVnd  Int          @default(0)
+  maxDiscount  Int?         // optional cap for PERCENT
+  usageLimit   Int?
+  usedCount    Int          @default(0)
+  startsAt     DateTime?
+  expiresAt    DateTime?
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+
+  orders Order[]
+
+  @@map("coupons")
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  orderCode   String      @unique
+  userId      String
+  couponId    String?
+  subtotalVnd Int
+  discountVnd Int         @default(0)
+  totalVnd    Int
+  status      OrderStatus @default(PENDING)
+  note        String?
+  paidAt      DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon       Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  payments     Payment[]
+  entitlements Entitlement[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String @id @default(cuid())
+  orderId       String
+  productId     String
+  productTitle  String
+  unitPriceVnd  Int
+  quantity      Int    @default(1)
+  lineTotalVnd  Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Payment {
+  id             String          @id @default(cuid())
+  orderId        String
+  provider       PaymentProvider
+  amountVnd      Int
+  status         PaymentStatus   @default(PENDING)
+  providerTxId   String?
+  idempotencyKey String          @unique
+  rawPayload     Json?
+  verifiedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
+  @@map("payments")
+}
+
+model Entitlement {
+  id            String    @id @default(cuid())
+  userId        String
+  productId     String
+  orderId       String
+  licenseKey    String    @unique
+  fileVersion   String    @default("1.0")
+  maxDownloads  Int       @default(10)
+  downloadCount Int       @default(0)
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  grantedAt     DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId, orderId])
+  @@index([userId])
+  @@map("entitlements")
+}
+
+model ProductReview {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@map("product_reviews")
 }
 
 model Testimonial {

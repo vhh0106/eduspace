@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.6.0] - 2026-12-17
+
+### Added
+- **Giai đoạn 6 — Digital Resource Library (`/resources`)**: Migration `20261217082922_phase6_resources_design` bổ sung `resource_favorites`, `resource_collections`, `resource_collection_items`, bộ lọc đa tiêu chí (môn, khối lớp, bộ sách, loại học liệu, miễn phí/trả phí), yêu thích, đếm lượt tải & đóng góp học liệu mới.
+- **Giai đoạn 6 — Education Design Studio (`/design`)**: Bảng `design_projects`, trình biên tập Canvas kéo-thả hỗ trợ 18 loại ấn phẩm, 8 khổ giấy (`A3`/`A4`/`A5`/`Letter`/`16:9`/`4:3`/`1:1`/`CUSTOM`), Undo/Redo, khóa/nhân bản đối tượng, lưu PostgreSQL và xuất **PNG, JPG, PDF chất lượng in** (`pdf-lib`).
+- Bộ test `src/tests/phase6-library-design.test.ts` (tổng 21/21 tests đạt, 57 routes build thành công).
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

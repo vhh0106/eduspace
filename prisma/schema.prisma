@@ -154,6 +154,9 @@ model User {
   flashcardDecks       FlashcardDeck[]
   worksheets           InteractiveWorksheet[]
   worksheetSubmissions WorksheetSubmission[]
+  resourceFavorites    ResourceFavorite[]
+  resourceCollections  ResourceCollection[]
+  designProjects       DesignProject[]
 
   @@index([status])
   @@index([createdAt])
@@ -578,7 +581,12 @@ model Resource {
   resourceType   String     // "LESSON_PLAN" | "WORKSHEET" | "FLASHCARD" | "PPTX" | "EXAM" | ...
   gradeLevel     String
   subject        String
+  textbookSeries String     @default("Kết nối tri thức")
+  curriculum     String     @default("GDPT 2018")
+  language       String     @default("vi")
+  licenseType    String     @default("FREE_CC")
   fileFormat     String
+  fileUrl        String?
   isFree         Boolean    @default(true)
   priceVnd       Int        @default(0)
   downloadCount  Int        @default(0)
@@ -590,8 +598,10 @@ model Resource {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
-  author       User          @relation("ResourceAuthor", fields: [authorId], references: [id])
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  author          User                     @relation("ResourceAuthor", fields: [authorId], references: [id])
+  organization    Organization?            @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  favorites       ResourceFavorite[]
+  collectionItems ResourceCollectionItem[]
 
   @@index([visibility, createdAt])
   @@index([subject, gradeLevel])
@@ -991,4 +1001,66 @@ model WorksheetSubmission {
 
   @@index([worksheetId, submittedAt])
   @@map("worksheet_submissions")
+}
+
+// ============================================================
+// 7. DIGITAL RESOURCE COLLECTIONS & EDUCATION DESIGN STUDIO
+// ============================================================
+
+model ResourceFavorite {
+  userId     String
+  resourceId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([userId, resourceId])
+  @@map("resource_favorites")
+}
+
+model ResourceCollection {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  user  User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items ResourceCollectionItem[]
+
+  @@index([userId])
+  @@map("resource_collections")
+}
+
+model ResourceCollectionItem {
+  collectionId String
+  resourceId   String
+  addedAt      DateTime @default(now())
+
+  collection ResourceCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  resource   Resource           @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, resourceId])
+  @@map("resource_collection_items")
+}
+
+model DesignProject {
+  id           String   @id @default(cuid())
+  authorId     String
+  title        String
+  productKind  String   @default("Giấy khen")
+  pageSize     String   @default("A4")
+  widthPx      Int      @default(794)
+  heightPx     Int      @default(562)
+  background   String   @default("#FFFFFF")
+  elementsJson Json
+  isTemplate   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId, updatedAt])
+  @@map("design_projects")
 }

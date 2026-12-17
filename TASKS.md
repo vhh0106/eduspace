@@ -34,8 +34,11 @@
 - [x] Flashcard Builder & Chế độ Học Lật Thẻ (`/api/v1/flashcards`, `flashcard_decks`, `flashcard_items`)
 - [x] Interactive Worksheet Builder & Chấm tự động (`/api/v1/worksheets`, `/api/v1/worksheets/[id]/submit`, `interactive_worksheets`, `worksheet_submissions`)
 
-## Giai đoạn 6–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 6: Kho học liệu số & Education Design Studio
+## Giai đoạn 6 — Kho Học liệu Số & Education Design Studio
+- [x] Digital Resource Library (`/resources`, `/api/v1/resources`, `/api/v1/resources/[id]/favorite`): lọc đa tiêu chí (môn, khối lớp, bộ sách, 15 loại học liệu, miễn phí/trả phí), yêu thích (`resource_favorites`), đếm lượt tải & đóng góp học liệu mới
+- [x] Education Design Studio (`/design`, `/api/v1/designs`, `design_projects`): Canvas kéo-thả 18 loại ấn phẩm & 8 khổ giấy, thêm Văn bản/Khung/Nhãn/Công thức/QR, Khóa/Nhân bản/Undo/Redo, lưu PostgreSQL và xuất **PNG, JPG, PDF chất lượng in** (`pdf-lib`)
+
+## Giai đoạn 7–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 7: 40 Trò chơi học tập & Thi đấu trực tuyến realtime
 - [ ] GĐ 8: Quản lý lớp học, học sinh & kết nối phụ huynh
 - [ ] GĐ 9: STEAM Education Hub, LMS & Gamification an toàn trẻ em

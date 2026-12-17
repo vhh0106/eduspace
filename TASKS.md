@@ -25,8 +25,11 @@
 - [x] Cấu hình deploy Hybrid (`vercel.json` vùng `sin1`, `vercel-build`, `Dockerfile`, `docs/DEPLOYMENT.md` cho Vercel + PostgreSQL Neon/Supabase + Cloudflare DNS/R2 `vhhedu.tech`)
 - [x] E-commerce, Giỏ hàng DB, Mã giảm giá (`EDUSPACE20`, `GIAOVIEN50K`), Thanh toán xác minh Webhook HMAC-SHA256 phía máy chủ (VietQR/VNPay/MoMo/ZaloPay/Stripe), Sản phẩm số có License Key + Giới hạn lượt tải + Watermark, Nâng cấp gói & Sổ cái AI Credit trong ACID Transaction
 
-## Giai đoạn 4–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 4: 30 Tiện ích lớp học & 19 Công cụ xử lý tài liệu
+## Giai đoạn 4 — 30 Tiện ích Lớp học & 19 Công cụ Xử lý Tài liệu
+- [x] Bộ 30 Tiện ích Lớp học & Màn hình Điều khiển Toàn màn hình (`/classroom-screen`): Vòng quay may mắn, Chọn HS không lặp, Chia nhóm, Đồng hồ/Pomodoro, Bấm giờ, Bảng điểm đội, Bảng trắng Canvas (PNG), Xúc xắc/Đồng xu/Sinh số, Đèn giao thông, Đo độ ồn Web Audio API, Bình chọn/Exit Ticket, Word Cloud, Điểm danh & Sĩ số, Sơ đồ chỗ ngồi, Hộp quà bí mật, Bốc thăm câu hỏi, Nhạc nền, Bảng nội quy/Trình chiếu, Thời khóa biểu, Bảng nhiệm vụ
+- [x] Bộ 19 Công cụ Xử lý Tài liệu (`/documents`): Trộn đề nhiều mã đề + Đáp án Excel (`.xlsx`) + tải Word (`.doc`), Gộp/Tách PDF thật bằng `pdf-lib`, Nhập/Xuất Bảng điểm Excel chuẩn Thông tư 22, Giấy khen hàng loạt & Mail Merge, Chuẩn hóa văn bản & Mục lục tự động
+
+## Giai đoạn 5–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
 - [ ] GĐ 5: 25 Công cụ AI (Gemini API), Flashcard Builder & Interactive Worksheet Builder
 - [ ] GĐ 6: Kho học liệu số & Education Design Studio
 - [ ] GĐ 7: 40 Trò chơi học tập & Thi đấu trực tuyến realtime

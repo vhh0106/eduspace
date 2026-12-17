@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.4.0] - 2026-12-17
+
+### Added
+- **Giai đoạn 4 — 30 Tiện ích Lớp học (`/classroom-screen`)**: Màn hình điều khiển toàn màn hình tích hợp Vòng quay may mắn, Chọn HS không lặp, Chia nhóm, Đồng hồ/Pomodoro, Bấm giờ, Bảng điểm đội, Bảng trắng Canvas (xuất PNG), Xúc xắc/Đồng xu/Sinh số, Đèn giao thông, Đo độ ồn Web Audio API, Bình chọn/Exit Ticket, Đám mây từ khóa, Điểm danh & Sĩ số, Sơ đồ chỗ ngồi, Hộp quà bí mật, Bốc thăm câu hỏi, Nhạc nền êm dịu, Trình chiếu văn bản/Nội quy, Thời khóa biểu và Bảng nhiệm vụ.
+- **Giai đoạn 4 — 19 Công cụ Xử lý Tài liệu (`/documents`)**: API `/api/v1/documents/shuffle-exam` & `/api/v1/documents/normalize`; trộn nhiều mã đề + xuất Word (`.doc`) & bảng đáp án Excel (`.xlsx`), gộp/tách PDF thật bằng `pdf-lib`, nhập/xuất Bảng điểm Excel chuẩn Thông tư 22, Giấy khen hàng loạt & Mail Merge, chuẩn hóa dấu câu & tạo mục lục tự động.
+- Bộ test `src/tests/phase4-tools.test.ts` (tổng 16/16 tests đạt).
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

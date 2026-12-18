@@ -8,14 +8,65 @@ export interface AiExecutionResult {
   outputText: string;
 }
 
-const PREFERRED_GEMINI_MODEL = 'gemini-2.5-flash';
+export class AiProviderError extends Error {
+  statusCode: number;
+  rawCode: string;
+
+  constructor(message: string, statusCode = 502, rawCode = 'AI_PROVIDER_ERROR') {
+    super(message);
+    this.name = 'AiProviderError';
+    this.statusCode = statusCode;
+    this.rawCode = rawCode;
+  }
+}
+
+const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'] as const;
+
+function classifyGeminiError(err: unknown): AiProviderError {
+  const msg = err instanceof Error ? err.message : String(err);
+  const lower = msg.toLowerCase();
+
+  if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || lower.includes('400')) {
+    return new AiProviderError(
+      'GEMINI_API_KEY không hợp lệ. Vui lòng kiểm tra lại khóa API tại Google AI Studio và cập nhật trên Vercel Environment Variables.',
+      502,
+      'GEMINI_INVALID_KEY'
+    );
+  }
+  if (lower.includes('403') || lower.includes('permission_denied') || lower.includes('forbidden')) {
+    return new AiProviderError(
+      'GEMINI_API_KEY bị từ chối quyền truy cập (403). Hãy kiểm tra hạn chế domain/API trên Google AI Studio.',
+      502,
+      'GEMINI_PERMISSION_DENIED'
+    );
+  }
+  if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
+    return new AiProviderError(
+      'Google Gemini đang vượt hạn mức gọi miễn phí (429 Quota). Vui lòng thử lại sau 30–60 giây hoặc nâng cấp billing cho khóa Gemini.',
+      429,
+      'GEMINI_QUOTA_EXCEEDED'
+    );
+  }
+  if (lower.includes('503') || lower.includes('unavailable') || lower.includes('overloaded')) {
+    return new AiProviderError(
+      'Máy chủ Google Gemini đang quá tải tạm thời (503). Vui lòng thử lại sau ít giây (AI Credit không bị trừ).',
+      503,
+      'GEMINI_OVERLOADED'
+    );
+  }
+  return new AiProviderError(
+    `Không thể kết nối Google Gemini: ${msg.slice(0, 180)}`,
+    502,
+    'GEMINI_REQUEST_FAILED'
+  );
+}
 
 export async function runAiProvider(
   tool: AiToolDefinition,
   userPrompt: string,
   context?: { subject?: string; gradeLevel?: string }
 ): Promise<AiExecutionResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   const enrichedPrompt = [
     context?.subject ? `Môn học: ${context.subject}` : '',
     context?.gradeLevel ? `Khối lớp: ${context.gradeLevel}` : '',
@@ -26,18 +77,41 @@ export async function runAiProvider(
 
   if (apiKey) {
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: PREFERRED_GEMINI_MODEL,
-      contents: enrichedPrompt,
-      config: {
-        systemInstruction: tool.systemPrompt,
-      },
-    });
-    return {
-      provider: 'GEMINI',
-      model: PREFERRED_GEMINI_MODEL,
-      outputText: response.text || 'Không nhận được nội dung phản hồi từ Gemini.',
-    };
+    let lastError: unknown = null;
+
+    for (const model of GEMINI_FALLBACK_MODELS) {
+      try {
+        const config: Record<string, unknown> = {
+          systemInstruction: tool.systemPrompt,
+        };
+        // Disable slow thinking budget on gemini-2.5-flash so serverless responses stay fast (2-5s)
+        if (model === 'gemini-2.5-flash') {
+          config.thinkingConfig = { thinkingBudget: 0 };
+        }
+        const response = await ai.models.generateContent({
+          model,
+          contents: enrichedPrompt,
+          config,
+        });
+        const text = response.text?.trim();
+        if (text) {
+          return {
+            provider: 'GEMINI',
+            model,
+            outputText: text,
+          };
+        }
+      } catch (err) {
+        lastError = err;
+        const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+        // Do not retry other models if the API key itself is invalid or permission denied
+        if (msg.includes('api_key_invalid') || msg.includes('api key not valid') || msg.includes('403')) {
+          break;
+        }
+      }
+    }
+
+    throw classifyGeminiError(lastError || new Error('Gemini returned empty text'));
   }
 
   // Transparent Sandbox Adapter when GEMINI_API_KEY is not yet configured
@@ -53,7 +127,7 @@ ${context?.subject ? `- **Môn học:** ${context.subject}\n` : ''}${context?.gr
 - **Đánh giá cuối giờ (10 phút):** Sử dụng Exit Ticket hoặc trắc nghiệm nhanh 4 mức độ nhận thức.
 
 ## 2. Bước tiếp theo để bật Gemini AI thật
-> Thêm biến môi trường \`GEMINI_API_KEY\` trong \`.env\` (hoặc Vercel Environment Variables) để kết nối trực tiếp model \`${PREFERRED_GEMINI_MODEL}\` qua SDK \`@google/genai\`.`;
+> Thêm biến môi trường \`GEMINI_API_KEY\` trong \`.env\` (hoặc Vercel Environment Variables) để kết nối trực tiếp model \`${GEMINI_FALLBACK_MODELS[0]}\` qua SDK \`@google/genai\`.`;
 
   return {
     provider: 'SANDBOX',

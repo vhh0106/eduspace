@@ -20,7 +20,7 @@
     "db:seed:lms": "tsx prisma/seed-lms.ts",
     "db:seed:all": "tsx prisma/seed.ts && tsx prisma/seed-blog.ts && tsx prisma/seed-commerce.ts && tsx prisma/seed-lms.ts",
     "db:reset": "prisma migrate reset --force",
-    "vercel-build": "prisma generate && prisma migrate deploy && npm run db:seed:all && next build"
+    "vercel-build": "prisma generate && node scripts/vercel-migrate.mjs && npm run db:seed:all && next build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1193.0",

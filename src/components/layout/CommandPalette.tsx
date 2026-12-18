@@ -111,7 +111,7 @@ export function CommandPalette() {
                   {results.resources.map((r) => (
                     <Link
                       key={r.id}
-                      href={`/resources/${r.slug}`}
+                      href="/resources"
                       onClick={() => setCommandOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
@@ -129,7 +129,7 @@ export function CommandPalette() {
                   {results.games.map((g) => (
                     <Link
                       key={g.id}
-                      href={`/games/${g.slug}`}
+                      href="/games"
                       onClick={() => setCommandOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
@@ -180,7 +180,7 @@ export function CommandPalette() {
                   {results.products.map((p) => (
                     <Link
                       key={p.id}
-                      href={`/shop/${p.slug}`}
+                      href="/shop"
                       onClick={() => setCommandOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >

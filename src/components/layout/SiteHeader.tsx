@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import { Button, Drawer } from '@/components/ui/primitives';
 import {
@@ -64,6 +65,7 @@ const MEGA_MENU_QUICK_LINKS = [
 ];
 
 export function SiteHeader({ user }: { user?: HeaderUser | null }) {
+  const pathname = usePathname();
   const { branding, theme, toggleTheme, locale, setLocale, t, setCommandOpen } = useApp();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,6 +77,10 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
     { href: '/shop', label: t.nav.shop },
     { href: '/blog', label: t.nav.blog },
   ];
+
+  const isToolsActive = ['/ai', '/documents', '/classroom-screen', '/design', '/tools'].some((p) =>
+    pathname?.startsWith(p)
+  );
 
   const mobileNavLinks = [
     { href: '/ai', label: 'AI Studio Giáo viên' },
@@ -88,11 +94,11 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-surface/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-white shadow-sm">
+        <Link href="/" className="group flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-white shadow-[0_2px_8px_rgba(79,70,229,0.3)] transition-transform duration-150 group-hover:scale-105">
             {branding.logoText.slice(0, 1).toUpperCase()}
           </span>
           <div className="leading-tight">
@@ -103,7 +109,7 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
           </div>
         </Link>
 
-        {/* Desktop Nav — 6 crisp top-level items */}
+        {/* Desktop Nav — 6 crisp top-level items with active indicator */}
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 lg:flex">
           <div
             className="relative"
@@ -114,10 +120,14 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
               type="button"
               aria-expanded={megaOpen}
               onClick={() => setMegaOpen((o) => !o)}
-              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-ink hover:bg-slate-100 dark:hover:bg-slate-800"
+              className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                isToolsActive
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-ink hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
             >
               {t.nav.tools}
-              <ChevronDown className="h-3.5 w-3.5 text-muted" />
+              <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform ${megaOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {megaOpen && (
@@ -168,15 +178,22 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
             )}
           </div>
 
-          {primaryNavLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {primaryNavLinks.map((item) => {
+            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`rounded-xl px-3 py-2 text-sm font-medium transition ${
+                  active
+                    ? 'bg-primary/10 font-semibold text-primary'
+                    : 'text-ink hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Actions */}

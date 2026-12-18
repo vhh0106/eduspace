@@ -120,11 +120,11 @@ export interface LandingData {
 
 const FEATURED_STUDIOS = [
   {
-    title: 'AI Studio Giáo viên',
-    desc: 'Soạn giáo án CV 5512, đề kiểm tra CV 7991, nhận xét TT22 & Flashcard bằng Gemini AI, xuất Word chỉ 1 chạm.',
+    title: 'Studio Đề 7991 & AI Giáo viên',
+    desc: 'Tạo đề 5 phần + 12 tiêu chí CV 7991, Giáo án 4 Thông tư (NLS, ATM, AI, GDQP), xuất PowerPoint (.pptx) & Excel nhận xét.',
     icon: Sparkles,
-    href: '/ai',
-    metric: '8 Studio chuyên sâu',
+    href: '/exam-studio',
+    metric: '5 Studio chuyên sâu',
   },
   {
     title: 'Trộn Đề & PDF Pro',
@@ -135,7 +135,7 @@ const FEATURED_STUDIOS = [
   },
   {
     title: 'Classroom Screen Pro',
-    desc: '8 tiện ích trình chiếu lớp học sắc nét: vòng quay không lặp, chia nhóm, đồng hồ Pomodoro, bảng trắng & đo độ ồn.',
+    desc: '8 tiện ích trình chiếu lớp học sắc nét: vòng quay tên học sinh SVG, chia nhóm, đồng hồ Pomodoro, bảng trắng & đo độ ồn.',
     icon: Wrench,
     href: '/classroom-screen',
     metric: 'Tối ưu máy chiếu',
@@ -152,18 +152,18 @@ const FEATURED_STUDIOS = [
 const AI_WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Chọn chuẩn sư phạm & bộ sách',
-    desc: 'Hỗ trợ đầy đủ Công văn 5512, Công văn 7991, Thông tư 22 và các bộ sách Kết nối tri thức, Chân trời sáng tạo, Cánh Diều.',
+    title: 'Chọn chuẩn BGD&ĐT & 4 Thông tư mới nhất',
+    desc: 'Hỗ trợ trọn vẹn CV 7991, CV 5512/2345, TT 02/2025 (NLS), CV 6206 (An toàn mạng), QĐ 2422 (Giáo dục AI) và TT 08/2024 (GDQP&AN).',
   },
   {
     step: '02',
-    title: 'Gemini AI soạn hoàn chỉnh trong 3 giây',
-    desc: 'Trình bày Markdown rõ ràng bảng biểu, mục tiêu năng lực và phân hóa 3 mức độ — chỉnh sửa trực tiếp ngay trên trang.',
+    title: 'Gemini AI soạn chuyên sâu kèm kiểm định 12 tiêu chí',
+    desc: 'Tự động tách 5 phần (Đề, Đáp án, HDC, Ma trận, Đặc tả), hiển thị công thức Toán KaTeX và nhận xét học bạ TT27/TT22 không trùng mẫu.',
   },
   {
     step: '03',
-    title: 'Xuất Word hoặc chuyển thẳng Trộn mã đề',
-    desc: '1 click tải file .doc đẹp như soạn tay, in PDF hoặc đẩy sang Trộn Đề Pro để tạo 4–8 mã đề cùng bảng đáp án Excel.',
+    title: 'Xuất Word · PowerPoint (.pptx) · Excel hoặc Trộn mã đề',
+    desc: '1 click tải Word Cambria Math, file PowerPoint 16:9 thật, Excel nạp VNEDU/SMAS hoặc đẩy thẳng sang Trộn Đề Pro.',
   },
 ];
 
@@ -172,12 +172,12 @@ const ROLE_TABS = [
     key: 'teacher',
     label: 'Giáo viên',
     headline: 'Giảm 70% thời gian giấy tờ — tập trung trọn vẹn vào giờ dạy',
-    ctaLabel: 'Mở Không gian Giáo viên',
-    ctaHref: '/ai',
+    ctaLabel: 'Mở Studio Đề 7991 & Giáo án',
+    ctaHref: '/exam-studio',
     points: [
-      'Soạn giáo án CV 5512, đề kiểm tra CV 7991 & nhận xét học bạ TT22 chỉ trong vài giây.',
-      'Trình chiếu Classroom Screen toàn màn hình không quảng cáo, tự nhớ danh sách lớp.',
-      'Mở phòng thi đấu Game PIN 6 số, điểm danh và xuất sổ điểm Excel tập trung.',
+      'Tạo đề 5 phần CV 7991 + 12 tiêu chí, giáo án 4 Thông tư & xuất Slide PowerPoint (.pptx) thật.',
+      'Trình chiếu Classroom Screen toàn màn hình không quảng cáo, vòng quay hiện tên trực tiếp.',
+      'Nhận xét học bạ TT27/TT22 xuất Excel VNEDU/SMAS và phân tích phổ điểm kèm kế hoạch phụ đạo.',
     ],
   },
   {
@@ -492,9 +492,9 @@ export function LandingClient({ data }: { data: LandingData }) {
                           {t.hero.ctaStart} <ArrowRight className="h-4 w-4" />
                         </Button>
                       </Link>
-                      <Link href="/ai">
+                      <Link href="/exam-studio">
                         <Button variant="outline" size="lg">
-                          Mở AI Studio Giáo viên
+                          Mở Studio Đề 7991 &amp; Giáo án AI
                         </Button>
                       </Link>
                     </div>
@@ -590,9 +590,9 @@ export function LandingClient({ data }: { data: LandingData }) {
                     </h2>
                     <p className="text-sm leading-relaxed text-muted sm:text-base">{secSub(sec)}</p>
                     <div className="flex flex-wrap gap-3 pt-2">
-                      <Link href="/ai">
+                      <Link href="/exam-studio">
                         <Button>
-                          Mở AI Studio Giáo viên <ArrowRight className="h-4 w-4" />
+                          Mở Studio Đề 7991 &amp; PowerPoint <ArrowRight className="h-4 w-4" />
                         </Button>
                       </Link>
                       <Link href="/documents">

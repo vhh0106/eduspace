@@ -33,17 +33,18 @@ export default async function TeacherPage() {
       items: [
         { href: '/teacher', label: 'Tổng quan Dashboard' },
         { href: '/teacher/classes', label: 'Quản lý Lớp học' },
-        { href: '/ai', label: '25 Công cụ AI', badge: `${user.creditBalance} AI` },
-        { href: '/documents', label: '19 Công cụ Tài liệu' },
+        { href: '/exam-studio', label: 'Studio Đề 7991 & AI', badge: `${user.creditBalance} AI` },
+        { href: '/documents', label: 'Trộn Đề & PDF Pro' },
+        { href: '/ai', label: 'Flashcard & Phiếu Tự Chấm' },
         { href: '/design', label: 'Design Studio' },
-        { href: '/classroom-screen', label: '30 Tiện ích Lớp học' },
+        { href: '/classroom-screen', label: 'Classroom Screen Pro' },
       ],
     },
     {
       label: 'Học thuật & Nội dung',
       items: [
         { href: '/resources', label: 'Kho học liệu số' },
-        { href: '/games', label: '40 Trò chơi học tập' },
+        { href: '/games', label: 'Game Arena & PIN' },
         { href: '/steam', label: 'STEAM Hub' },
         { href: '/courses', label: 'Khóa học LMS' },
         { href: '/creator', label: 'Creator Studio' },

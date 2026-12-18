@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   Menu,
   Moon,
-  Palette,
   Search,
   Sparkles,
   Sun,
@@ -27,8 +26,15 @@ interface HeaderUser {
 
 const MEGA_MENU_GROUPS = [
   {
+    title: 'Studio Khảo thí 7991 & PowerPoint',
+    desc: 'Đề 5 phần + 12 tiêu chí, Giáo án 4 Thông tư, xuất PowerPoint (.pptx), Excel nhận xét & nâng cấp Word',
+    href: '/exam-studio',
+    icon: FileSpreadsheet,
+    color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/60',
+  },
+  {
     title: 'AI Studio Giáo viên',
-    desc: 'Soạn giáo án CV 5512, đề thi CV 7991, nhận xét TT22 & Flashcard bằng Gemini AI',
+    desc: '8 công cụ AI nhanh: giáo án, phiếu bài tập phân hóa, Flashcard & bài tập tự chấm',
     href: '/ai',
     icon: Sparkles,
     color: 'text-primary bg-indigo-50 dark:bg-indigo-950/60',
@@ -41,26 +47,19 @@ const MEGA_MENU_GROUPS = [
     color: 'text-secondary bg-cyan-50 dark:bg-cyan-950/60',
   },
   {
-    title: 'Classroom Screen Pro',
-    desc: '8 tiện ích trình chiếu lớp học: vòng quay không lặp, chia nhóm, đồng hồ, bảng trắng',
+    title: 'Classroom Screen & Design',
+    desc: 'Vòng quay lớp học, đồng hồ, bảng trắng & thiết kế kéo-thả Flashcard/Giấy khen',
     href: '/classroom-screen',
     icon: Wrench,
     color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60',
   },
-  {
-    title: 'Education Design Studio',
-    desc: 'Thiết kế kéo-thả Flashcard, Phiếu bài tập, Poster & Giấy khen xuất PNG/PDF',
-    href: '/design',
-    icon: Palette,
-    color: 'text-accent bg-amber-50 dark:bg-amber-950/60',
-  },
 ];
 
 const MEGA_MENU_QUICK_LINKS = [
+  { href: '/design', label: 'Design Studio' },
   { href: '/tools', label: 'Virtual Lab & QR' },
   { href: '/steam', label: 'STEAM Hub' },
   { href: '/creator', label: 'Creator' },
-  { href: '/community', label: 'Cộng đồng' },
   { href: '/pricing', label: 'Bảng giá' },
 ];
 
@@ -78,11 +77,12 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
     { href: '/blog', label: t.nav.blog },
   ];
 
-  const isToolsActive = ['/ai', '/documents', '/classroom-screen', '/design', '/tools'].some((p) =>
+  const isToolsActive = ['/exam-studio', '/ai', '/documents', '/classroom-screen', '/design', '/tools'].some((p) =>
     pathname?.startsWith(p)
   );
 
   const mobileNavLinks = [
+    { href: '/exam-studio', label: 'Studio Đề 7991 & PowerPoint' },
     { href: '/ai', label: 'AI Studio Giáo viên' },
     { href: '/documents', label: 'Trộn Đề & PDF Pro' },
     { href: '/classroom-screen', label: 'Classroom Screen Pro' },

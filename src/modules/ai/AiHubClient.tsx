@@ -482,6 +482,12 @@ export function AiHubClient({
               {isLoggedIn ? formatNumber(credits) : '—'}
             </p>
           </div>
+          <Link href="/exam-studio">
+            <Button size="sm">
+              <ClipboardCheck className="h-4 w-4" />
+              Studio Đề 7991 &amp; PowerPoint (.pptx)
+            </Button>
+          </Link>
           <Link href="/tools">
             <Button variant="outline" size="sm">
               <FileSearch className="h-4 w-4" />

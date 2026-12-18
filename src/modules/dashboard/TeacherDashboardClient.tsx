@@ -56,8 +56,8 @@ const WIDGET_LABELS: Record<string, string> = {
 };
 
 const QUICK_ACTIONS = [
-  { label: 'Soạn giáo án 5512', href: '/ai?tool=lesson-plan', icon: Sparkles },
-  { label: 'Tạo đề kiểm tra 7991', href: '/ai?tool=exam', icon: ClipboardCheck },
+  { label: 'Đề CV 7991 & PowerPoint', href: '/exam-studio', icon: ClipboardCheck },
+  { label: 'Giáo án 4 Thông tư', href: '/exam-studio', icon: Sparkles },
   { label: 'Trộn nhiều mã đề', href: '/documents', icon: FilePlus2 },
   { label: 'Tạo trò chơi PIN', href: '/games', icon: Gamepad2 },
   { label: 'Tạo Flashcard', href: '/ai?tab=flashcards', icon: Layers },

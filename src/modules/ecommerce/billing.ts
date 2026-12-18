@@ -9,6 +9,29 @@ export function getEffectivePrice(p: { priceVnd: number; salePriceVnd: number | 
   return p.priceVnd;
 }
 
+export function getEffectiveUnitPrice(
+  p: {
+    priceVnd: number;
+    salePriceVnd: number | null;
+    bulkMinQty?: number | null;
+    bulkPriceVnd?: number | null;
+  },
+  quantity = 1
+): number {
+  const base = getEffectivePrice(p);
+  if (
+    p.bulkMinQty &&
+    p.bulkPriceVnd &&
+    p.bulkMinQty > 1 &&
+    quantity >= p.bulkMinQty &&
+    p.bulkPriceVnd > 0 &&
+    p.bulkPriceVnd < base
+  ) {
+    return p.bulkPriceVnd;
+  }
+  return base;
+}
+
 export function calculateCouponDiscount(
   coupon: Pick<
     Coupon,
@@ -94,7 +117,8 @@ export function buildVietQrPaymentInfo(orderCode: string, amountVnd: number) {
 
 /**
  * Atomic, idempotent server-side order fulfillment.
- * MUST ONLY be invoked after cryptographic webhook verification or verified admin approval.
+ * Auto-dispenses available MMO AccountStock credentials for AUTO_STOCK products,
+ * creates entitlements for digital files, and sends a branded delivery email.
  */
 export async function fulfillPaidOrder(params: {
   orderCode: string;
@@ -104,10 +128,11 @@ export async function fulfillPaidOrder(params: {
   idempotencyKey: string;
   rawPayload?: Record<string, unknown>;
 }) {
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { orderCode: params.orderCode },
       include: {
+        user: { select: { id: true, email: true, fullName: true } },
         items: { include: { product: true } },
         payments: true,
       },
@@ -126,10 +151,17 @@ export async function fulfillPaidOrder(params: {
       where: { idempotencyKey: params.idempotencyKey },
     });
     if (order.status === 'PAID' || existingVerified?.status === 'VERIFIED') {
-      return { orderId: order.id, orderCode: order.orderCode, alreadyProcessed: true };
+      return {
+        orderId: order.id,
+        orderCode: order.orderCode,
+        alreadyProcessed: true,
+        deliveredCount: 0,
+        buyerEmail: order.user.email,
+        deliveredSummary: [] as Array<{ title: string; credentials: string[]; deliveryMode: string }>,
+      };
     }
 
-    // Mark payment verified (upsert by idempotencyKey)
+    // Mark payment verified
     const pendingPayment = order.payments.find((p) => p.status === 'PENDING');
     if (pendingPayment) {
       await tx.payment.update({
@@ -171,6 +203,9 @@ export async function fulfillPaidOrder(params: {
       });
     }
 
+    let deliveredCount = 0;
+    const deliveredSummary: Array<{ title: string; credentials: string[]; deliveryMode: string }> = [];
+
     // Fulfill each line item atomically
     for (const item of order.items) {
       const product = item.product;
@@ -179,7 +214,52 @@ export async function fulfillPaidOrder(params: {
         data: { soldCount: { increment: item.quantity } },
       });
 
-      // 1. Digital / Bundle -> Entitlement with License Key
+      // 1. MMO Auto-Delivery AccountStock Dispense
+      if (product.deliveryMode === 'AUTO_STOCK') {
+        const availableRows = await tx.accountStock.findMany({
+          where: { productId: product.id, status: 'AVAILABLE' },
+          orderBy: { createdAt: 'asc' },
+          take: item.quantity,
+        });
+
+        const dispensedCredentials: string[] = [];
+        for (const stockRow of availableRows) {
+          await tx.accountStock.update({
+            where: { id: stockRow.id },
+            data: {
+              status: 'SOLD',
+              orderId: order.id,
+              buyerId: order.userId,
+              deliveredAt: new Date(),
+            },
+          });
+          dispensedCredentials.push(stockRow.credential);
+          deliveredCount++;
+        }
+
+        // Sync cached stockCount with real remaining AVAILABLE rows
+        const remainingStock = await tx.accountStock.count({
+          where: { productId: product.id, status: 'AVAILABLE' },
+        });
+        await tx.product.update({
+          where: { id: product.id },
+          data: { stockCount: remainingStock },
+        });
+
+        deliveredSummary.push({
+          title: product.title,
+          credentials: dispensedCredentials,
+          deliveryMode: 'AUTO_STOCK',
+        });
+      } else if (product.deliveryMode === 'UPGRADE_OWNER') {
+        deliveredSummary.push({
+          title: product.title,
+          credentials: [],
+          deliveryMode: 'UPGRADE_OWNER',
+        });
+      }
+
+      // 2. Digital / Bundle -> Entitlement with License Key
       if (product.productType === 'DIGITAL' || product.productType === 'BUNDLE') {
         await tx.entitlement.upsert({
           where: {
@@ -201,7 +281,7 @@ export async function fulfillPaidOrder(params: {
         });
       }
 
-      // 1b. Creator Marketplace Commission (idempotent per orderItemId)
+      // 3. Creator Marketplace Commission (idempotent per orderItemId)
       const creatorListing = await tx.creatorListing.findUnique({
         where: { productId: product.id },
         include: { creator: true },
@@ -226,54 +306,16 @@ export async function fulfillPaidOrder(params: {
           },
         });
       }
-
-      // 2. Plan Upgrade -> Activate Subscription
-      if (product.productType === 'PLAN' && product.planTierGrant) {
-        const plan = await tx.plan.findUnique({ where: { tier: product.planTierGrant } });
-        if (plan) {
-          await tx.subscription.updateMany({
-            where: { userId: order.userId, status: 'ACTIVE' },
-            data: { status: 'CANCELED' },
-          });
-          const end = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 * item.quantity);
-          await tx.subscription.create({
-            data: {
-              userId: order.userId,
-              planId: plan.id,
-              status: 'ACTIVE',
-              currentPeriodStart: new Date(),
-              currentPeriodEnd: end,
-            },
-          });
-        }
-      }
-
-      // 3. AI Credits Grant (for CREDIT_PACK or PLAN)
-      const totalCreditsToAdd = product.creditGrant * item.quantity;
-      if (totalCreditsToAdd > 0) {
-        const wallet = await tx.creditWallet.upsert({
-          where: { userId: order.userId },
-          update: { balance: { increment: totalCreditsToAdd } },
-          create: { userId: order.userId, balance: totalCreditsToAdd },
-        });
-        await tx.creditTransaction.create({
-          data: {
-            walletId: wallet.id,
-            type: 'PURCHASE',
-            amount: totalCreditsToAdd,
-            balanceAfter: wallet.balance,
-            reason: `Đơn hàng ${order.orderCode}: ${product.title}`,
-            idempotencyKey: `credit-${order.id}-${item.id}`,
-          },
-        });
-      }
     }
 
     await tx.notification.create({
       data: {
         userId: order.userId,
         title: `Thanh toán thành công đơn ${order.orderCode}`,
-        message: 'Quyền tải học liệu số, gói thành viên hoặc AI Credit đã được kích hoạt tự động.',
+        message:
+          deliveredCount > 0
+            ? `Hệ thống đã tự động giao ${deliveredCount} tài khoản/key vào mục Đơn hàng của bạn.`
+            : 'Đơn hàng đã xác minh thành công. Admin đang tiến hành nâng cấp chính chủ / bàn giao trong 5–15 phút.',
         type: 'SUCCESS',
         actionUrl: '/orders',
       },
@@ -290,10 +332,54 @@ export async function fulfillPaidOrder(params: {
           provider: params.provider,
           amountVnd: params.amountVnd,
           providerTxId: params.providerTxId,
+          deliveredCount,
         },
       },
     });
 
-    return { orderId: order.id, orderCode: order.orderCode, alreadyProcessed: false };
+    return {
+      orderId: order.id,
+      orderCode: order.orderCode,
+      alreadyProcessed: false,
+      deliveredCount,
+      buyerEmail: order.user.email,
+      deliveredSummary,
+    };
   });
+
+  // Best-effort branded email delivery outside transaction
+  if (!result.alreadyProcessed && process.env.RESEND_API_KEY && result.buyerEmail) {
+    try {
+      const { sendTransactionalEmail } = await import('@/lib/adapters');
+      const itemBlocks = result.deliveredSummary
+        .map((s) => {
+          if (s.credentials.length > 0) {
+            return `<p><strong>${s.title}</strong></p><pre style="background:#f1f5f9;padding:12px;border-radius:8px;font-size:13px;">${s.credentials.join('\n')}</pre>`;
+          }
+          return `<p><strong>${s.title}</strong> — Đã tiếp nhận yêu cầu nâng cấp chính chủ / bàn giao thủ công (xử lý trong 5–15 phút).</p>`;
+        })
+        .join('');
+
+      await sendTransactionalEmail({
+        to: result.buyerEmail,
+        subject: `[EduSpace] Bàn giao đơn hàng ${result.orderCode}`,
+        priority: 'transactional',
+        html: `
+          <p>Cảm ơn bạn đã mua hàng tại <strong>EduSpace AI &amp; MMO Store</strong>!</p>
+          <p>Mã đơn hàng: <strong>${result.orderCode}</strong> · Trạng thái: <strong style="color:#059669;">ĐÃ THANH TOÁN</strong></p>
+          ${itemBlocks || '<p>Vui lòng truy cập mục Đơn hàng để nhận sản phẩm.</p>'}
+          <p><a href="https://www.vhhedu.tech/orders" style="display:inline-block;padding:10px 18px;background:#4F46E5;color:#fff;border-radius:8px;text-decoration:none;font-weight:700;">Xem đơn hàng &amp; Sao chép tài khoản</a></p>
+        `,
+      });
+    } catch {
+      // Never fail paid order fulfillment if email hits quota
+    }
+  }
+
+  return {
+    orderId: result.orderId,
+    orderCode: result.orderCode,
+    alreadyProcessed: result.alreadyProcessed,
+    deliveredCount: result.deliveredCount,
+  };
 }

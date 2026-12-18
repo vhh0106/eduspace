@@ -149,6 +149,7 @@ model User {
   cart                 Cart?
   orders               Order[]
   entitlements         Entitlement[]
+  purchasedAccounts    AccountStock[]         @relation("AccountBuyer")
   productReviews       ProductReview[]
   aiGenerations        AiGeneration[]
   flashcardDecks       FlashcardDeck[]
@@ -697,16 +698,21 @@ model Product {
   title         String
   summary       String
   description   String?
-  productType   String // "DIGITAL" | "BUNDLE" | "CREDIT_PACK" | "PLAN"
-  categoryName  String    @default("Học liệu số")
+  productType   String // "AI_ACCOUNT" | "DESIGN_TOOL" | "STUDY_ACCOUNT" | "VPN_ENTERTAINMENT" | "DIGITAL" | "BUNDLE"
+  categoryName  String    @default("Tài khoản AI")
+  deliveryMode  String    @default("AUTO_STOCK") // "AUTO_STOCK" | "UPGRADE_OWNER" | "DIGITAL_FILE"
+  durationLabel String? // e.g. "1 tháng", "6 tháng", "12 tháng"
+  warrantyLabel String? // e.g. "Bảo hành Full", "BH 24h", "Chính chủ - Gia hạn được"
+  bulkMinQty    Int? // e.g. 3 (mua >= 3 tài khoản giảm giá sỉ)
+  bulkPriceVnd  Int? // e.g. 80000
   priceVnd      Int
   salePriceVnd  Int?
-  creditGrant   Int       @default(0) // non-zero for CREDIT_PACK
-  planTierGrant PlanTier? // non-null for PLAN upgrade product
-  fileKey       String? // Cloudflare R2 object key or local storage ref
+  creditGrant   Int       @default(0)
+  planTierGrant PlanTier?
+  fileKey       String?
   fileVersion   String    @default("1.0")
   maxDownloads  Int       @default(10)
-  stockCount    Int? // null = unlimited digital stock
+  stockCount    Int?
   soldCount     Int       @default(0)
   ratingAvg     Float     @default(4.9)
   isFlashSale   Boolean   @default(false)
@@ -718,6 +724,7 @@ model Product {
   cartItems      CartItem[]
   orderItems     OrderItem[]
   entitlements   Entitlement[]
+  accountStocks  AccountStock[]
   reviews        ProductReview[]
   creatorListing CreatorListing?
 
@@ -786,13 +793,34 @@ model Order {
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   coupon       Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
-  items        OrderItem[]
-  payments     Payment[]
-  entitlements Entitlement[]
+  items         OrderItem[]
+  payments      Payment[]
+  entitlements  Entitlement[]
+  accountStocks AccountStock[]
 
   @@index([userId, createdAt])
   @@index([status])
   @@map("orders")
+}
+
+model AccountStock {
+  id          String    @id @default(cuid())
+  productId   String
+  credential  String // e.g. "email|password|2fa|note" or activation key
+  status      String    @default("AVAILABLE") // "AVAILABLE" | "SOLD"
+  orderId     String?
+  buyerId     String?
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  buyer   User?   @relation("AccountBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+
+  @@index([productId, status])
+  @@index([orderId])
+  @@index([buyerId])
+  @@map("account_stocks")
 }
 
 model OrderItem {

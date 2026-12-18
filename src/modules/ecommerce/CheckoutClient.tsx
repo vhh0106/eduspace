@@ -40,6 +40,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountVnd: number } | null>(null);
   const [provider, setProvider] = useState('VIETQR');
+  const [orderNote, setOrderNote] = useState('');
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrderState | null>(null);
   const [verifyingSandbox, setVerifyingSandbox] = useState(false);
@@ -87,6 +88,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
         body: JSON.stringify({
           provider,
           couponCode: appliedCoupon?.code ?? null,
+          note: orderNote.trim() || null,
         }),
       });
       const json = await res.json();
@@ -121,7 +123,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
       }
       toast({
         title: 'Webhook HMAC xác minh thành công!',
-        description: 'Quyền tải học liệu / gói thành viên / AI Credit đã được cấp tự động.',
+        description: 'Tài khoản AI / sản phẩm số đã được bàn giao tự động vào mục Đơn hàng.',
         variant: 'success',
       });
       router.push('/orders');
@@ -136,7 +138,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
       <Card className="mx-auto max-w-2xl space-y-5 p-7">
         <div className="flex items-center justify-between">
           <div>
-            <Badge variant="accent">Chờ xác minh thanh toán phía máy chủ</Badge>
+            <Badge variant="accent">Chờ xác minh thanh toán VietQR tự động</Badge>
             <h1 className="mt-2 font-display text-2xl font-extrabold text-ink">
               Đơn hàng {createdOrder.order.orderCode}
             </h1>
@@ -163,7 +165,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
         <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
           <p>
-            <strong>Bảo mật giao dịch:</strong> Quyền tải sản phẩm số và AI Credit chỉ được cấp sau khi máy chủ xác minh chữ ký webhook hợp lệ trong ACID Transaction (không dựa trên tín hiệu từ trình duyệt).
+            <strong>Giao hàng tự động 24/7:</strong> Ngay khi SePay xác nhận chuyển khoản VietQR, tài khoản AI &amp; key kích hoạt sẽ tự động bàn giao vào mục Đơn hàng và gửi email cho bạn.
           </p>
         </div>
 
@@ -180,7 +182,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
         )}
 
         <div className="flex gap-2">
-          <Link href="/orders"><Button variant="outline" size="sm">Xem Lịch sử đơn hàng</Button></Link>
+          <Link href="/orders"><Button variant="outline" size="sm">Xem Tài khoản đã mua</Button></Link>
           <Link href="/shop"><Button variant="ghost" size="sm">← Tiếp tục mua sắm</Button></Link>
         </div>
       </Card>
@@ -191,10 +193,10 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
     return (
       <EmptyState
         title="Giỏ hàng của bạn đang trống"
-        description="Khám phá học liệu số, combo template, gói thành viên Basic/Pro và AI Credit tại Cửa hàng."
+        description="Khám phá bảng giá tài khoản ChatGPT Plus, Gemini Ultra/Veo3, CapCut Pro, Adobe Full App, Coursera & VPN tại Cửa hàng MMO."
         action={
           <Link href="/shop">
-            <Button>Đi tới Cửa hàng</Button>
+            <Button>Đi tới Cửa hàng Tài khoản AI</Button>
           </Link>
         }
       />
@@ -231,11 +233,18 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
       </Card>
 
       <Card className="space-y-4 lg:col-span-5">
-        <h2 className="font-display text-lg font-bold text-ink">Thanh toán & Mã giảm giá</h2>
+        <h2 className="font-display text-lg font-bold text-ink">Thanh toán VietQR &amp; Mã giảm giá</h2>
+
+        <Input
+          label="Email cần nâng cấp / SĐT Zalo nhận hỗ trợ"
+          placeholder="VD: email@gmail.com | Zalo 09xx..."
+          value={orderNote}
+          onChange={(e) => setOrderNote(e.target.value)}
+        />
 
         <div className="flex gap-2">
           <Input
-            placeholder="Nhập mã (VD: EDUSPACE20)"
+            placeholder="Nhập mã (VD: MMO10)"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
           />

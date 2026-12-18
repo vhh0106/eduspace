@@ -61,7 +61,7 @@ const MEGA_MENU_QUICK_LINKS = [
   { href: '/tools', label: 'Virtual Lab & QR' },
   { href: '/steam', label: 'STEAM Hub' },
   { href: '/creator', label: 'Creator' },
-  { href: '/pricing', label: 'Bảng giá' },
+  { href: '/shop', label: 'Bảng giá Tài khoản AI' },
 ];
 
 export function SiteHeader({ user }: { user?: HeaderUser | null }) {
@@ -71,10 +71,10 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const primaryNavLinks = [
+    { href: '/shop', label: 'Tài khoản AI' },
     { href: '/resources', label: t.nav.resources },
     { href: '/games', label: t.nav.games },
     { href: '/courses', label: t.nav.courses },
-    { href: '/shop', label: t.nav.shop },
     { href: '/blog', label: t.nav.blog },
   ];
 
@@ -83,15 +83,15 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
   );
 
   const mobileNavLinks = [
-    { href: '/exam-studio', label: 'Studio Đề 7991 & PowerPoint' },
+    { href: '/shop', label: 'Cửa hàng Tài khoản AI & MMO' },
+    { href: '/exam-studio', label: 'Studio Đề 7991 & PowerPoint (Free)' },
     { href: '/documents', label: 'Trộn Đề & PDF Pro' },
     { href: '/classroom-screen', label: 'Classroom Screen Pro' },
     { href: '/ai', label: 'Flashcard & Phiếu Tự Chấm' },
     { href: '/design', label: 'Design Studio' },
     { href: '/tools', label: 'Virtual Lab & Tiện ích' },
-    ...primaryNavLinks,
+    ...primaryNavLinks.filter((l) => l.href !== '/shop'),
     { href: '/steam', label: t.nav.steam },
-    { href: '/pricing', label: t.nav.pricing },
   ];
 
   return (

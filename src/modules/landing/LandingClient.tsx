@@ -487,26 +487,26 @@ export function LandingClient({ data }: { data: LandingData }) {
                       {secSub(sec)}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <Link href="/register">
+                      <Link href="/shop">
                         <Button size="lg">
-                          {t.hero.ctaStart} <ArrowRight className="h-4 w-4" />
+                          Cửa hàng Tài khoản AI &amp; MMO <ArrowRight className="h-4 w-4" />
                         </Button>
                       </Link>
                       <Link href="/exam-studio">
                         <Button variant="outline" size="lg">
-                          Mở Studio Đề 7991 &amp; Giáo án AI
+                          Dùng miễn phí Studio Đề 7991
                         </Button>
                       </Link>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-muted">
                       <span className="inline-flex items-center gap-1.5">
-                        <Check className="h-4 w-4 text-emerald-600" /> Chuẩn CV 5512 &amp; CV 7991
+                        <Check className="h-4 w-4 text-emerald-600" /> Toàn bộ công cụ giáo dục Miễn phí 100%
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Check className="h-4 w-4 text-emerald-600" /> Không cần thẻ tín dụng
+                        <Check className="h-4 w-4 text-emerald-600" /> Tài khoản AI giao tự động 24/7 VietQR
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Check className="h-4 w-4 text-emerald-600" /> Xuất Word &amp; PDF 1 chạm
+                        <Check className="h-4 w-4 text-emerald-600" /> Giá sỉ MMO · Bảo hành rõ ràng
                       </span>
                     </div>
                   </div>
@@ -940,62 +940,78 @@ export function LandingClient({ data }: { data: LandingData }) {
             return (
               <section key={sec.id} id="pricing" className="border-y border-border/80 bg-surface py-16">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                  <div className="mb-10 text-center">
-                    <h2 className="font-display text-2xl font-extrabold text-ink sm:text-3xl">{secTitle(sec)}</h2>
-                    {secSub(sec) && <p className="mt-1.5 text-sm text-muted">{secSub(sec)}</p>}
-                  </div>
-                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                    {data.plans.map((plan) => (
-                      <Card
-                        key={plan.id}
-                        className={plan.isHighlighted ? 'ring-2 ring-primary shadow-elevated' : ''}
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <h3 className="font-display text-lg font-bold text-ink">
-                            {locale === 'en' ? plan.nameEn : plan.nameVi}
-                          </h3>
-                          {plan.isHighlighted && <Badge variant="primary">Phổ biến</Badge>}
-                        </div>
-                        <p className="font-display text-2xl font-extrabold text-ink">
-                          {plan.isCustom
-                            ? 'Liên hệ'
-                            : plan.priceMonthly === 0
-                            ? '0đ'
-                            : `${formatNumber(plan.priceMonthly)}đ`}
-                          {!plan.isCustom && <span className="text-xs font-normal text-muted"> / tháng</span>}
+                  <div className="grid gap-6 lg:grid-cols-12">
+                    <Card className="flex flex-col justify-between border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 p-7 dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 lg:col-span-5">
+                      <div className="space-y-3">
+                        <Badge variant="success">Miễn phí 100% · Không trừ Credit</Badge>
+                        <h2 className="font-display text-2xl font-extrabold text-ink sm:text-3xl">
+                          Toàn bộ Công cụ Giáo dục &amp; AI trên EduSpace đều Miễn phí
+                        </h2>
+                        <p className="text-sm leading-relaxed text-muted">
+                          Không cần mua gói thành viên, không giới hạn AI Credit — giáo viên và học sinh được sử dụng
+                          miễn phí mọi tính năng soạn đề, giáo án, slide và trò chơi lớp học.
                         </p>
-                        <p className="mt-2 text-xs text-muted">{plan.descriptionVi}</p>
-                        <ul className="mt-4 space-y-2 border-t border-border/70 pt-4 text-xs text-ink">
-                          <li>
-                            • AI Credit:{' '}
-                            <strong>
-                              {plan.isCustom ? 'Tùy chỉnh' : `${formatNumber(plan.aiCreditsMonth)} / tháng`}
-                            </strong>
+                        <ul className="space-y-2 pt-2 text-sm text-ink">
+                          <li className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-600" /> Studio Đề CV 7991 (5 phần + 12 tiêu chí) &amp; Giáo án 4 Thông tư
                           </li>
-                          <li>
-                            • Lớp học: <strong>{plan.isCustom ? 'Tùy chỉnh' : plan.maxClassrooms}</strong>
+                          <li className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-600" /> Xuất Slide PowerPoint (.pptx), Excel nhận xét &amp; Trộn mã đề
                           </li>
-                          <li>
-                            • Trò chơi: <strong>{plan.isCustom ? 'Tùy chỉnh' : plan.maxGames}</strong>
-                          </li>
-                          <li>
-                            • Dung lượng:{' '}
-                            <strong>
-                              {plan.isCustom
-                                ? 'Tùy chỉnh'
-                                : plan.storageLimitMb >= 1024
-                                ? `${Math.round(plan.storageLimitMb / 1024)} GB`
-                                : `${plan.storageLimitMb} MB`}
-                            </strong>
+                          <li className="flex items-center gap-2">
+                            <Check className="h-4 w-4 text-emerald-600" /> Classroom Screen Pro, Vòng quay SVG, Game Arena &amp; Virtual Lab
                           </li>
                         </ul>
-                        <Link href={plan.isCustom ? '/contact' : '/register'} className="mt-5 block">
-                          <Button variant={plan.isHighlighted ? 'primary' : 'outline'} className="w-full" size="sm">
-                            {plan.isCustom ? 'Liên hệ tư vấn' : 'Bắt đầu ngay'}
+                      </div>
+                      <div className="mt-6 flex flex-wrap gap-2.5">
+                        <Link href="/exam-studio">
+                          <Button>Mở Studio Đề 7991 miễn phí</Button>
+                        </Link>
+                        <Link href="/register">
+                          <Button variant="outline">Tạo tài khoản ngay</Button>
+                        </Link>
+                      </div>
+                    </Card>
+
+                    <Card className="flex flex-col justify-between border-indigo-200/80 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-7 text-white lg:col-span-7">
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Badge variant="accent">Cửa hàng Tài khoản AI &amp; MMO · Giao tự động 24/7</Badge>
+                          <span className="text-xs font-semibold text-cyan-200">VietQR MB Bank · Bảo hành Full</span>
+                        </div>
+                        <h3 className="font-display text-2xl font-extrabold">
+                          Bảng giá Tài khoản AI &amp; Phần mềm Bản quyền Giá Sỉ
+                        </h3>
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {[
+                            { name: 'ChatGPT Plus (KBH / BH Full / Chính chủ)', price: 'Từ 90.000đ' },
+                            { name: 'Gemini Pro 24 tháng / Veo3 Ultra X20', price: 'Từ 30.000đ' },
+                            { name: 'Perplexity Pro / Kling AI / ElevenLabs', price: 'Từ 130.000đ' },
+                            { name: 'CapCut Pro 30D – 6T / Adobe Full App', price: 'Từ 37.000đ' },
+                            { name: 'Quizlet Plus – Unlimited / Coursera Business', price: 'Từ 10.000đ' },
+                            { name: 'NordVPN / ExpressVPN / Spotify / Netflix', price: 'Từ 30.000đ' },
+                          ].map((row) => (
+                            <div
+                              key={row.name}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs"
+                            >
+                              <span className="font-semibold text-slate-100">{row.name}</span>
+                              <span className="shrink-0 font-display font-extrabold text-amber-300">{row.price}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                        <p className="text-xs text-indigo-200">
+                          Mua từ 3 tài khoản tự động áp giá sỉ MMO · Nhập mã <strong>MMO10</strong> giảm thêm 10%.
+                        </p>
+                        <Link href="/shop">
+                          <Button className="bg-amber-500 text-slate-950 hover:bg-amber-400">
+                            Xem toàn bộ Bảng giá &amp; Mua ngay <ArrowRight className="h-4 w-4" />
                           </Button>
                         </Link>
-                      </Card>
-                    ))}
+                      </div>
+                    </Card>
                   </div>
                 </div>
               </section>

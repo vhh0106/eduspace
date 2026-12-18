@@ -217,14 +217,16 @@ export function TeacherDashboardClient({
             }
 
             if (w.id === 'quota_plan') {
+              void creditBalance;
+              void planNameVi;
               return (
                 <div key={w.id} className="grid gap-4 md:grid-cols-3">
-                  <Card>
-                    <p className="text-xs font-semibold text-muted">Số lượt AI Credit còn lại</p>
-                    <p className="mt-1 font-display text-3xl font-extrabold text-primary tabular-nums">
-                      {formatNumber(creditBalance)}
+                  <Card className="border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Tất cả công cụ AI &amp; Giáo dục</p>
+                    <p className="mt-1 font-display text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
+                      Miễn phí 100%
                     </p>
-                    <p className="mt-1 text-xs text-muted">Sử dụng cho 25 công cụ AI giáo viên</p>
+                    <p className="mt-1 text-xs text-muted">Không trừ Credit — dùng thoải mái Studio Đề 7991, Giáo án &amp; PowerPoint</p>
                   </Card>
                   <Card>
                     <div className="flex items-center justify-between">
@@ -238,13 +240,13 @@ export function TeacherDashboardClient({
                       <div className="h-full rounded-full bg-secondary" style={{ width: `${storagePct}%` }} />
                     </div>
                   </Card>
-                  <Card className="flex flex-col justify-between">
+                  <Card className="flex flex-col justify-between border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/50 dark:bg-indigo-950/20">
                     <div>
-                      <p className="text-xs font-semibold text-muted">Gói thành viên hiện tại</p>
-                      <p className="mt-1 font-display text-xl font-extrabold text-ink">{planNameVi}</p>
+                      <p className="text-xs font-semibold text-primary">Cửa hàng Tài khoản AI &amp; MMO</p>
+                      <p className="mt-1 font-display text-lg font-extrabold text-ink">ChatGPT · Gemini Ultra · CapCut</p>
                     </div>
-                    <Link href="/pricing" className="mt-3 text-xs font-semibold text-primary hover:underline">
-                      Nâng cấp gói hoặc mua thêm AI Credit →
+                    <Link href="/shop" className="mt-3 text-xs font-semibold text-primary hover:underline">
+                      Xem bảng giá sỉ &amp; Mua tự động VietQR →
                     </Link>
                   </Card>
                 </div>

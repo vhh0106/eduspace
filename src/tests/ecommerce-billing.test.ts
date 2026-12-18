@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateCouponDiscount,
   fulfillPaidOrder,
+  getEffectiveUnitPrice,
   signWebhookPayload,
   verifyWebhookSignature,
 } from '@/modules/ecommerce/billing';
 import { db } from '@/lib/db';
 
-describe('E-commerce — Coupon math & HMAC webhook security', () => {
+describe('E-commerce — Coupon math, MMO bulk pricing & HMAC webhook security', () => {
   it('calculates percentage discount with max cap and rejects under-minimum orders', () => {
     const coupon = {
       discountType: 'PERCENT' as const,
@@ -25,11 +26,19 @@ describe('E-commerce — Coupon math & HMAC webhook security', () => {
     const res1 = calculateCouponDiscount(coupon, 100000);
     expect(res1.valid && res1.discountVnd).toBe(20000);
     const res2 = calculateCouponDiscount(coupon, 500000);
-    expect(res2.valid && res2.discountVnd).toBe(50000); // capped at maxDiscount
+    expect(res2.valid && res2.discountVnd).toBe(50000);
+  });
+
+  it('applies MMO bulk wholesale unit price when quantity >= bulkMinQty', () => {
+    const gpt = { priceVnd: 120000, salePriceVnd: 90000, bulkMinQty: 3, bulkPriceVnd: 80000 };
+    expect(getEffectiveUnitPrice(gpt, 1)).toBe(90000);
+    expect(getEffectiveUnitPrice(gpt, 2)).toBe(90000);
+    expect(getEffectiveUnitPrice(gpt, 3)).toBe(80000);
+    expect(getEffectiveUnitPrice(gpt, 10)).toBe(80000);
   });
 
   it('verifies HMAC-SHA256 webhook signatures strictly', () => {
-    const body = JSON.stringify({ orderCode: 'EDU123', amountVnd: 49000 });
+    const body = JSON.stringify({ orderCode: 'EDU123', amountVnd: 90000 });
     const sig = signWebhookPayload(body, 'secret-key');
     expect(verifyWebhookSignature(body, sig, 'secret-key')).toBe(true);
     expect(verifyWebhookSignature(body, sig, 'wrong-key')).toBe(false);
@@ -37,34 +46,39 @@ describe('E-commerce — Coupon math & HMAC webhook security', () => {
   });
 });
 
-describe('E-commerce — ACID Fulfillment & Idempotency (PostgreSQL)', () => {
-  it('fulfills an AI Credit pack order atomically and ignores duplicate webhooks', async () => {
-    const teacher = await db.user.findUniqueOrThrow({ where: { email: 'teacher@eduspace.local' } });
-    const pack = await db.product.findUniqueOrThrow({ where: { slug: 'goi-nap-500-ai-credit' } });
-    const beforeWallet = await db.creditWallet.findUniqueOrThrow({ where: { userId: teacher.id } });
+describe('E-commerce — ACID MMO Auto-Delivery & Idempotency (PostgreSQL)', () => {
+  it('auto-dispenses AccountStock credentials atomically on verified payment and ignores duplicate webhooks', async () => {
+    const buyer = await db.user.findUniqueOrThrow({ where: { email: 'teacher@eduspace.local' } });
+    const product = await db.product.findUniqueOrThrow({ where: { slug: 'chatgpt-plus-kbh-1-thang' } });
 
-    const code = `EDUTEST${Date.now().toString().slice(-6)}`;
+    const cred1 = `test-mmo-${Date.now()}-1@demo.local | Pass123`;
+    const cred2 = `test-mmo-${Date.now()}-2@demo.local | Pass456`;
+    const stock1 = await db.accountStock.create({ data: { productId: product.id, credential: cred1, status: 'AVAILABLE' } });
+    const stock2 = await db.accountStock.create({ data: { productId: product.id, credential: cred2, status: 'AVAILABLE' } });
+
+    const code = `EDUMMO${Date.now().toString().slice(-6)}`;
+    const totalVnd = 180000; // 2 x 90k
     const order = await db.order.create({
       data: {
         orderCode: code,
-        userId: teacher.id,
-        subtotalVnd: 49000,
+        userId: buyer.id,
+        subtotalVnd: totalVnd,
         discountVnd: 0,
-        totalVnd: 49000,
+        totalVnd,
         status: 'PENDING',
         items: {
           create: {
-            productId: pack.id,
-            productTitle: pack.title,
-            unitPriceVnd: 49000,
-            quantity: 1,
-            lineTotalVnd: 49000,
+            productId: product.id,
+            productTitle: product.title,
+            unitPriceVnd: 90000,
+            quantity: 2,
+            lineTotalVnd: totalVnd,
           },
         },
         payments: {
           create: {
-            provider: 'SANDBOX',
-            amountVnd: 49000,
+            provider: 'VIETQR',
+            amountVnd: totalVnd,
             status: 'PENDING',
             idempotencyKey: `init-${code}`,
           },
@@ -74,30 +88,31 @@ describe('E-commerce — ACID Fulfillment & Idempotency (PostgreSQL)', () => {
 
     const first = await fulfillPaidOrder({
       orderCode: code,
-      provider: 'SANDBOX',
-      providerTxId: `TX-${code}`,
-      amountVnd: 49000,
+      provider: 'VIETQR',
+      providerTxId: `SEPAY-${code}`,
+      amountVnd: totalVnd,
       idempotencyKey: `wh-${code}`,
     });
     expect(first.alreadyProcessed).toBe(false);
+    expect(first.deliveredCount).toBe(2);
 
-    // Replay the exact same webhook -> must be idempotent (no double credit!)
+    // Replay the exact same webhook -> must be idempotent (never double-dispense stock!)
     const replay = await fulfillPaidOrder({
       orderCode: code,
-      provider: 'SANDBOX',
-      providerTxId: `TX-${code}`,
-      amountVnd: 49000,
+      provider: 'VIETQR',
+      providerTxId: `SEPAY-${code}`,
+      amountVnd: totalVnd,
       idempotencyKey: `wh-${code}`,
     });
     expect(replay.alreadyProcessed).toBe(true);
 
-    const afterWallet = await db.creditWallet.findUniqueOrThrow({ where: { userId: teacher.id } });
-    expect(afterWallet.balance).toBe(beforeWallet.balance + 500);
+    const dispensed = await db.accountStock.findMany({ where: { orderId: order.id } });
+    expect(dispensed).toHaveLength(2);
+    expect(dispensed.every((s) => s.status === 'SOLD' && s.buyerId === buyer.id)).toBe(true);
 
-    // Clean up test order & restore credit balance
+    // Clean up test order & stock
     await db.$transaction(async (tx) => {
-      await tx.creditTransaction.deleteMany({ where: { idempotencyKey: { startsWith: `credit-${order.id}` } } });
-      await tx.creditWallet.update({ where: { userId: teacher.id }, data: { balance: beforeWallet.balance } });
+      await tx.accountStock.deleteMany({ where: { id: { in: [stock1.id, stock2.id] } } });
       await tx.order.delete({ where: { id: order.id } });
     });
   });

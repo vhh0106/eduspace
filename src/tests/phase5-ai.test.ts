@@ -5,10 +5,10 @@ import { gradeWorksheetAnswers } from '@/modules/ai/worksheet-grader';
 import { db } from '@/lib/db';
 
 describe('Phase 5 — 25 AI Tools Registry & Worksheet Auto-Grader', () => {
-  it('registers all 25 AI Teacher Tools with positive credit costs', () => {
+  it('registers all 25 AI Teacher Tools cleanly', () => {
     expect(AI_25_TOOLS).toHaveLength(25);
-    expect(getAiToolBySlug('lesson-plan')?.creditCost).toBe(2);
-    expect(getAiToolBySlug('parent-message')?.creditCost).toBe(1);
+    expect(getAiToolBySlug('lesson-plan')?.slug).toBe('lesson-plan');
+    expect(getAiToolBySlug('parent-message')?.slug).toBe('parent-message');
   });
 
   it('auto-grades objective worksheet questions accurately and leaves essays ungraded', () => {
@@ -28,10 +28,10 @@ describe('Phase 5 — 25 AI Tools Registry & Worksheet Auto-Grader', () => {
   });
 });
 
-describe('Phase 5 — Atomic AI Credit Deduction (PostgreSQL)', () => {
-  it('deducts AI credits atomically, saves AiGeneration, and restores balance cleanly', async () => {
+describe('Phase 5 — 100% Free AI Execution (Credits Disabled)', () => {
+  it('executes AI tool with zero credit deduction and saves AiGeneration cleanly', async () => {
     const teacher = await db.user.findUniqueOrThrow({ where: { email: 'teacher@eduspace.local' } });
-    const before = await db.creditWallet.findUniqueOrThrow({ where: { userId: teacher.id } });
+    const before = await db.creditWallet.findUnique({ where: { userId: teacher.id } });
     const tool = getAiToolBySlug('quiz')!;
     const key = `test-ai-${Date.now()}`;
 
@@ -44,14 +44,13 @@ describe('Phase 5 — Atomic AI Credit Deduction (PostgreSQL)', () => {
       idempotencyKey: key,
     });
 
-    expect(res.remainingCredits).toBe(before.balance - tool.creditCost);
+    expect(res.generation.creditsCharged).toBe(0);
     expect(res.generation.toolSlug).toBe('quiz');
 
-    // Clean up test record & restore credits
-    await db.$transaction(async (tx) => {
-      await tx.aiGeneration.delete({ where: { id: res.generation.id } });
-      await tx.creditTransaction.deleteMany({ where: { idempotencyKey: key } });
-      await tx.creditWallet.update({ where: { userId: teacher.id }, data: { balance: before.balance } });
-    });
+    const after = await db.creditWallet.findUnique({ where: { userId: teacher.id } });
+    expect(after?.balance).toBe(before?.balance);
+
+    // Clean up test record
+    await db.aiGeneration.delete({ where: { id: res.generation.id } });
   });
 });

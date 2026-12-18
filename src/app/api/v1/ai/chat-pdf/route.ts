@@ -2,9 +2,11 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
-import { executeAiToolWithCredits } from '@/modules/ai/provider';
+import { executeAiToolWithCredits, AiProviderError } from '@/modules/ai/provider';
 import type { AiToolDefinition } from '@/modules/ai/tools-registry';
 import { fail, handleApiError, ok } from '@/lib/api-response';
+
+export const maxDuration = 60;
 
 const pdfChatTool: AiToolDefinition = {
   number: '26',
@@ -102,6 +104,9 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     if (err instanceof Error && err.message === 'INSUFFICIENT_CREDITS') {
       return fail('INSUFFICIENT_CREDITS', 'Số dư AI Credit không đủ. Vui lòng nạp thêm tại Cửa hàng.', 402);
+    }
+    if (err instanceof AiProviderError) {
+      return fail(err.rawCode, err.message, err.statusCode);
     }
     return handleApiError(err);
   }

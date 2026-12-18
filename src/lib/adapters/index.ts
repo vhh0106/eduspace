@@ -69,7 +69,7 @@ export async function sendTransactionalEmail(params: {
   to: string;
   subject: string;
   html: string;
-}): Promise<{ delivered: boolean; mode: 'LIVE' | 'SANDBOX_ADAPTER' }> {
+}): Promise<{ delivered: boolean; mode: 'LIVE' | 'SANDBOX_ADAPTER'; messageId?: string; error?: string }> {
   if (!process.env.RESEND_API_KEY) {
     console.info(`[Email Sandbox Adapter] To=${params.to} | Subject=${params.subject}`);
     return { delivered: true, mode: 'SANDBOX_ADAPTER' };
@@ -77,7 +77,7 @@ export async function sendTransactionalEmail(params: {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -87,5 +87,13 @@ export async function sendTransactionalEmail(params: {
       html: params.html,
     }),
   });
-  return { delivered: res.ok, mode: 'LIVE' };
+  const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
+  if (!res.ok) {
+    return {
+      delivered: false,
+      mode: 'LIVE',
+      error: body.message || `Resend HTTP ${res.status}`,
+    };
+  }
+  return { delivered: true, mode: 'LIVE', messageId: body.id };
 }

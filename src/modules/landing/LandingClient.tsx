@@ -113,19 +113,43 @@ export interface LandingData {
 }
 
 const FEATURED_TOOLS = [
-  { title: '25 Công cụ AI Giáo viên', desc: 'Soạn giáo án, đề thi, phiếu học tập, slide, nhận xét học sinh bằng Gemini AI.', icon: Sparkles, href: '/ai', tag: 'AI Education' },
-  { title: '19 Công cụ Xử lý Tài liệu', desc: 'Gộp/tách PDF-Word, trộn nhiều mã đề, tạo giấy khen & bảng điểm hàng loạt.', icon: FileSpreadsheet, href: '/documents', tag: 'Hành chính' },
-  { title: 'Education Design Studio', desc: 'Kéo thả tạo Flashcard, Worksheet, Poster, Chứng nhận khổ A3/A4/16:9.', icon: Palette, href: '/design', tag: 'Thiết kế' },
-  { title: '30 Tiện ích Lớp học', desc: 'Vòng quay may mắn, chọn HS ngẫu nhiên, chia nhóm, đo độ ồn, điểm danh QR.', icon: Wrench, href: '/classroom-screen', tag: 'Giảng dạy' },
+  {
+    title: 'AI Studio Giáo viên',
+    desc: 'Soạn giáo án CV 5512, đề kiểm tra CV 7991, nhận xét TT22 & Flashcard bằng Gemini AI, xuất Word chỉ 1 click.',
+    icon: Sparkles,
+    href: '/ai',
+    tag: 'AI Flagship',
+  },
+  {
+    title: 'Trộn Đề & PDF Pro',
+    desc: 'Nhận đề trực tiếp từ AI để trộn nhiều mã đề chuẩn A4, xuất Word + đáp án Excel, gộp/tách & đóng dấu PDF.',
+    icon: FileSpreadsheet,
+    href: '/documents',
+    tag: 'Khảo thí',
+  },
+  {
+    title: 'Classroom Screen Pro',
+    desc: '8 công cụ trình chiếu sắc nét: vòng quay không lặp, chia nhóm, đồng hồ Pomodoro, bảng trắng & đo độ ồn.',
+    icon: Wrench,
+    href: '/classroom-screen',
+    tag: 'Lớp học',
+  },
+  {
+    title: 'Education Design Studio',
+    desc: 'Kéo thả tạo Flashcard, Phiếu bài tập, Poster & Chứng nhận khổ A3/A4/16:9 xuất PNG/PDF sắc nét.',
+    icon: Palette,
+    href: '/design',
+    tag: 'Thiết kế',
+  },
 ];
 
 const AI_HIGHLIGHTS = [
-  'AI Lesson Plan — Giáo án chuẩn CV 5512',
-  'AI Exam Generator — Đề kiểm tra & ma trận CV 7991',
-  'AI Worksheet — Phiếu bài tập phân hóa 3 mức độ',
-  'AI Flashcard & Vocabulary — Bộ thẻ từ vựng',
-  'AI Rubric & Feedback — Tiêu chí & nhận xét cá nhân hóa',
-  'AI STEAM & AI Game — Sinh ý tưởng dự án & bộ câu hỏi game',
+  'Giáo án chuẩn Công văn 5512 — chọn bộ sách, số tiết & xuất Word đẹp',
+  'Đề kiểm tra Công văn 7991 — chuyển thẳng sang Trộn nhiều mã đề chỉ 1 click',
+  'Phiếu học tập phân hóa — tự động chia 3 mức Nhận biết / Thông hiểu / Vận dụng',
+  'Nhận xét học sinh Thông tư 22 — cá nhân hóa từng nhóm năng lực',
+  'Slide bài giảng & Rubric chấm điểm — cấu trúc trình chiếu chuẩn sư phạm',
+  'Flashcard & Bài tập tương tác — lưu CSDL, học sinh làm bài chấm tự động',
 ];
 
 const ROLE_BENEFITS = [
@@ -133,13 +157,13 @@ const ROLE_BENEFITS = [
     role: 'Giáo viên',
     color: 'border-indigo-200 bg-indigo-50/50 dark:border-indigo-900/50 dark:bg-indigo-950/20',
     badge: 'Tối ưu năng suất',
-    points: ['Tiết kiệm 70% thời gian soạn bài, đề thi và chấm bài', 'Tạo trò chơi, bài tập tương tác chỉ trong 2 phút', 'Quản lý lớp học, điểm danh và bảng điểm tập trung'],
+    points: ['Tiết kiệm 70% thời gian soạn giáo án, đề thi và trộn mã đề', 'Tạo trò chơi thi đấu PIN 6 số và phiếu bài tập chỉ trong 2 phút', 'Quản lý lớp học, điểm danh và bảng điểm Excel tập trung'],
   },
   {
     role: 'Học sinh',
     color: 'border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20',
     badge: 'Sinh động & Gamification',
-    points: ['Học qua 40 trò chơi tương tác và dự án STEAM 8 bước', 'Nhận XP, sao thưởng và huy hiệu theo tiến bộ cá nhân', 'Xây dựng Portfolio học tập và sản phẩm sáng tạo'],
+    points: ['Học qua 4 chế độ game tương tác & dự án STEAM 8 bước EDP', 'Nhận XP, sao thưởng và huy hiệu theo tiến bộ cá nhân', 'Xây dựng Portfolio học tập và sản phẩm sáng tạo'],
   },
   {
     role: 'Phụ huynh',
@@ -158,7 +182,7 @@ const ROLE_BENEFITS = [
 const FAQS = [
   {
     q: 'Giáo viên không rành công nghệ có sử dụng được EduSpace không?',
-    a: 'Hoàn toàn được. Giao diện EduSpace được thiết kế bằng tiếng Việt rõ ràng, nhiều khoảng trắng, có nút Tạo nhanh ngay trên Dashboard và hướng dẫn từng bước.',
+    a: 'Hoàn toàn được. Giao diện EduSpace được thiết kế bằng tiếng Việt rõ ràng, tập trung vào các công cụ cốt lõi có sẵn mẫu gợi ý 1 chạm và xuất thẳng file Word/PDF.',
   },
   {
     q: 'AI Credit được tính và bảo vệ như thế nào?',
@@ -166,7 +190,7 @@ const FAQS = [
   },
   {
     q: 'Tôi có thể đăng bán học liệu do mình tự biên soạn không?',
-    a: 'Có. Giáo viên có thể đăng ký vai trò Content Creator để mở cửa hàng cá nhân, tải học liệu số qua quy trình kiểm duyệt bản quyền và nhận đối soát doanh thu định kỳ.',
+    a: 'Có. Giáo viên có thể đăng ký vai trò Content Creator để mở cửa hàng cá nhân, tải học liệu số qua quy trình kiểm duyệt bản quyền và nhận 80% doanh thu đối soát định kỳ.',
   },
   {
     q: 'Phụ huynh xem dữ liệu học sinh có đảm bảo riêng tư không?',
@@ -236,13 +260,13 @@ export function LandingClient({ data }: { data: LandingData }) {
                           {t.hero.ctaStart} <ArrowRight className="h-4 w-4" />
                         </Button>
                       </Link>
-                      <Link href="/tools">
+                      <Link href="/ai">
                         <Button variant="outline" size="lg">
-                          {t.hero.ctaExplore}
+                          Mở AI Studio Giáo viên
                         </Button>
                       </Link>
-                      <Link href="/teacher" className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-primary hover:underline">
-                        <Play className="h-4 w-4 fill-current" /> Trải nghiệm Dashboard
+                      <Link href="/classroom-screen" className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-primary hover:underline">
+                        <Play className="h-4 w-4 fill-current" /> Trải nghiệm Classroom Screen
                       </Link>
                     </div>
                   </div>
@@ -256,24 +280,26 @@ export function LandingClient({ data }: { data: LandingData }) {
                           <span className="h-3 w-3 rounded-full bg-amber-400" />
                           <span className="h-3 w-3 rounded-full bg-emerald-400" />
                         </div>
-                        <Badge variant="secondary">Live Workspace Preview</Badge>
+                        <Badge variant="secondary">Quy trình 1 chạm</Badge>
                       </div>
                       <div className="space-y-3">
                         <div className="rounded-xl bg-canvas p-3.5">
-                          <p className="text-xs font-semibold text-primary">AI Giáo viên • Gemini Engine</p>
-                          <p className="mt-1 text-sm font-bold text-ink">Tạo giáo án Toán 7 + 15 câu trắc nghiệm + Game Ghép cặp</p>
+                          <p className="text-xs font-semibold text-primary">AI Studio → Trộn mã đề Pro</p>
+                          <p className="mt-1 text-sm font-bold text-ink">
+                            Soạn đề Toán 7 (CV 7991) → Xuất 4 mã đề Word + Bảng đáp án Excel
+                          </p>
                           <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                             <div className="h-full w-4/5 rounded-full bg-primary" />
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div className="rounded-xl border border-border p-3">
-                            <p className="text-xs text-muted">Công cụ sẵn sàng</p>
-                            <p className="mt-0.5 font-display text-xl font-extrabold text-ink">25 AI · 40 Game</p>
+                            <p className="text-xs text-muted">Công cụ trọng tâm</p>
+                            <p className="mt-0.5 font-display text-lg font-extrabold text-ink">AI · Đề thi · Game</p>
                           </div>
                           <div className="rounded-xl border border-border p-3">
-                            <p className="text-xs text-muted">Chuẩn bảo mật</p>
-                            <p className="mt-0.5 font-display text-xl font-extrabold text-emerald-600">RBAC 10 Vai trò</p>
+                            <p className="text-xs text-muted">Chuẩn sư phạm</p>
+                            <p className="mt-0.5 font-display text-lg font-extrabold text-emerald-600">CV 5512 · TT 22</p>
                           </div>
                         </div>
                       </div>
@@ -348,7 +374,7 @@ export function LandingClient({ data }: { data: LandingData }) {
                     <h2 className="font-display text-2xl font-extrabold text-ink sm:text-3xl">{secTitle(sec)}</h2>
                     <p className="text-sm leading-relaxed text-muted sm:text-base">{secSub(sec)}</p>
                     <Link href="/ai" className="inline-block pt-2">
-                      <Button>Mở Trung tâm 25 Công cụ AI →</Button>
+                      <Button>Mở AI Studio Giáo viên →</Button>
                     </Link>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6">
@@ -364,6 +390,7 @@ export function LandingClient({ data }: { data: LandingData }) {
             );
 
           case 'latest_resources':
+            if (data.resources.length === 0) return null;
             return (
               <section key={sec.id} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
                 <div className="mb-8 flex items-end justify-between gap-4">
@@ -377,29 +404,32 @@ export function LandingClient({ data }: { data: LandingData }) {
                 </div>
                 <div className="grid gap-5 md:grid-cols-3">
                   {data.resources.map((r) => (
-                    <Card key={r.id} className="flex flex-col justify-between">
-                      <div>
-                        <div className="mb-3 flex flex-wrap gap-1.5">
-                          <Badge variant="primary">{r.subject}</Badge>
-                          <Badge variant="neutral">{r.gradeLevel}</Badge>
-                          <Badge variant={r.isFree ? 'success' : 'accent'}>
-                            {r.isFree ? 'Miễn phí' : formatVnd(r.priceVnd)}
-                          </Badge>
+                    <Link key={r.id} href="/resources">
+                      <Card className="flex h-full flex-col justify-between transition hover:border-primary/50 hover:shadow-md">
+                        <div>
+                          <div className="mb-3 flex flex-wrap gap-1.5">
+                            <Badge variant="primary">{r.subject}</Badge>
+                            <Badge variant="neutral">{r.gradeLevel}</Badge>
+                            <Badge variant={r.isFree ? 'success' : 'accent'}>
+                              {r.isFree ? 'Miễn phí' : formatVnd(r.priceVnd)}
+                            </Badge>
+                          </div>
+                          <h3 className="font-display text-base font-bold text-ink">{r.title}</h3>
+                          <p className="mt-1.5 text-sm text-muted">{r.description}</p>
                         </div>
-                        <h3 className="font-display text-base font-bold text-ink">{r.title}</h3>
-                        <p className="mt-1.5 text-sm text-muted">{r.description}</p>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted">
-                        <span>{r.fileFormat}</span>
-                        <span>{formatNumber(r.downloadCount)} lượt tải</span>
-                      </div>
-                    </Card>
+                        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs text-muted">
+                          <span>{r.fileFormat}</span>
+                          <span>{formatNumber(r.downloadCount)} lượt tải</span>
+                        </div>
+                      </Card>
+                    </Link>
                   ))}
                 </div>
               </section>
             );
 
           case 'featured_games':
+            if (data.games.length === 0) return null;
             return (
               <section key={sec.id} className="border-y border-border bg-surface py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -409,20 +439,22 @@ export function LandingClient({ data }: { data: LandingData }) {
                       {secSub(sec) && <p className="mt-1 text-sm text-muted">{secSub(sec)}</p>}
                     </div>
                     <Link href="/games" className="text-sm font-semibold text-primary hover:underline">
-                      Khám phá 40 trò chơi →
+                      Vào Game Arena →
                     </Link>
                   </div>
                   <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     {data.games.map((g) => (
-                      <Card key={g.id} className="font-student">
-                        <div className="mb-3 flex items-center justify-between">
-                          <Gamepad2 className="h-6 w-6 text-accent" />
-                          <Badge variant="accent">{g.category}</Badge>
-                        </div>
-                        <h3 className="text-base font-extrabold text-ink">{g.nameVi}</h3>
-                        <p className="mt-1.5 text-sm text-muted">{g.description}</p>
-                        <p className="mt-3 text-xs font-semibold text-primary">{formatNumber(g.playCount)} lượt chơi</p>
-                      </Card>
+                      <Link key={g.id} href="/games">
+                        <Card className="h-full font-student transition hover:border-primary/50 hover:shadow-md">
+                          <div className="mb-3 flex items-center justify-between">
+                            <Gamepad2 className="h-6 w-6 text-accent" />
+                            <Badge variant="accent">{g.category}</Badge>
+                          </div>
+                          <h3 className="text-base font-extrabold text-ink">{g.nameVi}</h3>
+                          <p className="mt-1.5 text-sm text-muted">{g.description}</p>
+                          <p className="mt-3 text-xs font-semibold text-primary">{formatNumber(g.playCount)} lượt chơi</p>
+                        </Card>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -430,6 +462,7 @@ export function LandingClient({ data }: { data: LandingData }) {
             );
 
           case 'featured_steam':
+            if (data.steam.length === 0) return null;
             return (
               <section key={sec.id} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
                 <div className="mb-8 flex items-end justify-between gap-4">
@@ -443,27 +476,30 @@ export function LandingClient({ data }: { data: LandingData }) {
                 </div>
                 <div className="grid gap-5 md:grid-cols-3">
                   {data.steam.map((st) => (
-                    <Card key={st.id}>
-                      <div className="mb-3 flex items-center justify-between">
-                        <Badge variant="success">{st.gradeBand}</Badge>
-                        <span className="text-xs font-semibold text-muted">{st.durationMin} phút · {st.difficulty}</span>
-                      </div>
-                      <h3 className="font-display text-base font-bold text-ink">{st.title}</h3>
-                      <p className="mt-1.5 text-sm text-muted">{st.summary}</p>
-                      <div className="mt-3 flex gap-1.5">
-                        {st.pillars.map((p) => (
-                          <span key={p} className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-xs font-extrabold text-primary dark:bg-indigo-950/60">
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-                    </Card>
+                    <Link key={st.id} href={`/steam/${st.slug}`}>
+                      <Card className="h-full transition hover:border-primary/50 hover:shadow-md">
+                        <div className="mb-3 flex items-center justify-between">
+                          <Badge variant="success">{st.gradeBand}</Badge>
+                          <span className="text-xs font-semibold text-muted">{st.durationMin} phút · {st.difficulty}</span>
+                        </div>
+                        <h3 className="font-display text-base font-bold text-ink">{st.title}</h3>
+                        <p className="mt-1.5 text-sm text-muted">{st.summary}</p>
+                        <div className="mt-3 flex gap-1.5">
+                          {st.pillars.map((p) => (
+                            <span key={p} className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-xs font-extrabold text-primary dark:bg-indigo-950/60">
+                              {p}
+                            </span>
+                          ))}
+                        </div>
+                      </Card>
+                    </Link>
                   ))}
                 </div>
               </section>
             );
 
           case 'bestsellers':
+            if (data.products.length === 0) return null;
             return (
               <section key={sec.id} className="border-y border-border bg-surface py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -505,6 +541,7 @@ export function LandingClient({ data }: { data: LandingData }) {
             );
 
           case 'recommended_courses':
+            if (data.courses.length === 0) return null;
             return (
               <section key={sec.id} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
                 <div className="mb-8 flex items-end justify-between gap-4">
@@ -518,17 +555,21 @@ export function LandingClient({ data }: { data: LandingData }) {
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                   {data.courses.map((c) => (
-                    <Card key={c.id}>
-                      <div className="mb-2 flex items-center justify-between">
-                        <Badge variant="primary">{c.lessonsCount} bài học</Badge>
-                        <span className="font-display text-sm font-bold text-primary">{formatVnd(c.priceVnd)}</span>
-                      </div>
-                      <h3 className="font-display text-lg font-bold text-ink">{c.title}</h3>
-                      <p className="mt-1.5 text-sm text-muted">{c.summary}</p>
-                      <p className="mt-3 text-xs text-muted">
-                        Giảng viên: <strong className="text-ink">{c.instructor}</strong> · {formatNumber(c.enrolledCount)} học viên
-                      </p>
-                    </Card>
+                    <Link key={c.id} href={`/courses/${c.slug}`}>
+                      <Card className="h-full transition hover:border-primary/50 hover:shadow-md">
+                        <div className="mb-2 flex items-center justify-between">
+                          <Badge variant="primary">{c.lessonsCount} bài học</Badge>
+                          <span className="font-display text-sm font-bold text-primary">
+                            {c.priceVnd === 0 ? 'Miễn phí' : formatVnd(c.priceVnd)}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-lg font-bold text-ink">{c.title}</h3>
+                        <p className="mt-1.5 text-sm text-muted">{c.summary}</p>
+                        <p className="mt-3 text-xs text-muted">
+                          Giảng viên: <strong className="text-ink">{c.instructor}</strong> · {formatNumber(c.enrolledCount)} học viên
+                        </p>
+                      </Card>
+                    </Link>
                   ))}
                 </div>
               </section>
@@ -590,6 +631,7 @@ export function LandingClient({ data }: { data: LandingData }) {
             );
 
           case 'testimonials':
+            if (data.testimonials.length === 0) return null;
             return (
               <section key={sec.id} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
                 <div className="mb-8 text-center">

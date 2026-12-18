@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
+  ChevronDown,
+  Clock,
   Copy,
   Flame,
   Gamepad2,
   Gift,
   Layers,
+  Link2,
   Play,
   Plus,
   Radio,
@@ -16,8 +19,12 @@ import {
   Search,
   Sparkles,
   Trophy,
+  Type,
   Users,
+  Volume2,
+  VolumeX,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Modal, Select } from '@/components/ui/primitives';
 import {
@@ -45,17 +52,91 @@ interface GamesHubClientProps {
   initialGames: SavedGameSummary[];
 }
 
-const ENGINE_LABELS: Record<PlayableEngine, string> = {
-  quiz: 'Trắc nghiệm & Thi đấu',
-  matching: 'Ghép cặp & Phân loại',
-  word: 'Từ vựng & Sắp xếp chữ',
-  box: 'Hộp bí mật & May mắn',
-};
+interface SignatureMode {
+  engine: PlayableEngine;
+  slug: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const SIGNATURE_MODES: SignatureMode[] = [
+  {
+    engine: 'quiz',
+    slug: 'speed-quiz',
+    title: 'Speed Quiz',
+    subtitle: 'Trắc nghiệm đếm giờ + chuỗi combo',
+    badge: 'Thi đấu tốc độ',
+    icon: Zap,
+  },
+  {
+    engine: 'matching',
+    slug: 'matching-pairs',
+    title: 'Ghép cặp Nhanh',
+    subtitle: 'Nối câu hỏi & đáp án theo lượt',
+    badge: 'Tư duy liên kết',
+    icon: Link2,
+  },
+  {
+    engine: 'word',
+    slug: 'unscramble',
+    title: 'Giải mã Từ khóa',
+    subtitle: 'Sắp xếp chữ cái & gợi ý thông minh',
+    badge: 'Từ vựng & Ngôn ngữ',
+    icon: Type,
+  },
+  {
+    engine: 'box',
+    slug: 'open-the-box',
+    title: 'Mở hộp Bí mật',
+    subtitle: 'Trình chiếu hộp câu hỏi cho cả lớp',
+    badge: 'Trình chiếu lớp học',
+    icon: Gift,
+  },
+];
+
+function playGameSfx(kind: 'correct' | 'wrong' | 'win' | 'click', muted: boolean) {
+  if (muted) return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AudioCtx();
+    const trigger = (freq: number, startOffset: number, dur: number, type: OscillatorType = 'sine') => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.12, ctx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startOffset);
+      osc.stop(ctx.currentTime + startOffset + dur);
+    };
+
+    if (kind === 'correct') {
+      trigger(587.33, 0, 0.12);
+      trigger(880, 0.1, 0.22);
+    } else if (kind === 'wrong') {
+      trigger(220, 0, 0.2, 'triangle');
+      trigger(175, 0.14, 0.22, 'triangle');
+    } else if (kind === 'win') {
+      trigger(523.25, 0, 0.14);
+      trigger(659.25, 0.12, 0.14);
+      trigger(783.99, 0.24, 0.14);
+      trigger(1046.5, 0.36, 0.32);
+    } else {
+      trigger(680, 0, 0.08);
+    }
+    setTimeout(() => ctx.close().catch(() => {}), 900);
+  } catch {
+    // ignore Web Audio block
+  }
+}
 
 function scrambleText(input: string): string {
   const chars = input.replace(/\s+/g, '').split('');
   if (chars.length <= 2) return input;
-  // Deterministic Fisher-Yates shuffle based on character codes to avoid hydration/render jitter
   const arr = [...chars];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = (i * 7 + arr[i].charCodeAt(0)) % (i + 1);
@@ -67,8 +148,14 @@ function scrambleText(input: string): string {
 
 export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps) {
   const [savedGames, setSavedGames] = useState<SavedGameSummary[]>(initialGames);
-  const [selectedTemplate, setSelectedTemplate] = useState<GameTemplateItem>(GAMES_40_CATALOG[0]);
+  const [selectedTemplate, setSelectedTemplate] = useState<GameTemplateItem>(
+    GAMES_40_CATALOG.find((t) => t.slug === 'speed-quiz') || GAMES_40_CATALOG[0]
+  );
   const [activeGameId, setActiveGameId] = useState<string>('default');
+  const [soundMuted, setSoundMuted] = useState(false);
+
+  // Collapsible 40-theme browser
+  const [themesOpen, setThemesOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
@@ -120,6 +207,12 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
     if (activeGameId === 'default') return 'Bộ câu hỏi mẫu EduSpace (6 câu)';
     return savedGames.find((g) => g.id === activeGameId)?.title || 'Bộ câu hỏi mẫu EduSpace';
   }, [activeGameId, savedGames]);
+
+  function selectSignatureMode(mode: SignatureMode) {
+    const matched = GAMES_40_CATALOG.find((t) => t.slug === mode.slug);
+    if (matched) setSelectedTemplate(matched);
+    playGameSfx('click', soundMuted);
+  }
 
   async function handleCreateGame(e: React.FormEvent) {
     e.preventDefault();
@@ -206,6 +299,7 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
         joinUrl: json.data.joinUrl,
         title,
       });
+      playGameSfx('win', soundMuted);
     } catch {
       setHostError('Lỗi kết nối khi tạo phòng PIN.');
     } finally {
@@ -225,16 +319,16 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
       {/* Header Banner */}
       <div className="rounded-3xl bg-gradient-to-br from-indigo-600 via-primary to-cyan-500 p-6 text-white shadow-lg sm:p-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-3">
+          <div className="max-w-2xl space-y-2.5">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
               <Gamepad2 className="h-4 w-4" />
-              Hệ sinh thái 40 Trò chơi Học tập & Thi đấu PIN trực tuyến
+              Game Arena — 4 Chế độ Chơi Chính &amp; Thi đấu PIN 6 số
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
-              1 Bộ nội dung — Biến hóa thành 40 Trò chơi tương tác
+            <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
+              Soạn 1 bộ câu hỏi — Chơi ngay 4 chế độ tương tác
             </h1>
             <p className="text-sm text-indigo-100 sm:text-base">
-              Chọn bất kỳ mẫu trò chơi nào bên dưới để chơi thử ngay, chuyển đổi cơ chế chơi chỉ với 1 cú nhấp chuột, hoặc mở phòng thi đấu mã PIN 6 số cho cả lớp.
+              Chuyển đổi tức thì giữa Speed Quiz đếm giờ, Ghép cặp, Giải mã Từ khóa &amp; Hộp bí mật — có hiệu ứng âm thanh và mở phòng PIN cho cả lớp thi đấu trực tuyến.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -252,7 +346,7 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
                 onClick={() => setCreateOpen(true)}
               >
                 <Plus className="h-4 w-4" />
-                Tạo trò chơi mới
+                Tạo bộ câu hỏi mới
               </Button>
             ) : (
               <Link href="/login">
@@ -261,7 +355,7 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
                   size="lg"
                   className="border-white/30 bg-white/10 text-white hover:bg-white/20"
                 >
-                  Đăng nhập để tạo & mở phòng PIN
+                  Đăng nhập để tạo &amp; mở phòng PIN
                 </Button>
               </Link>
             )}
@@ -269,24 +363,54 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
         </div>
       </div>
 
+      {/* 4 Signature Playable Mode Selector */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {SIGNATURE_MODES.map((mode) => {
+          const Icon = mode.icon;
+          const active = selectedTemplate.engine === mode.engine;
+          return (
+            <button
+              key={mode.engine}
+              type="button"
+              onClick={() => selectSignatureMode(mode)}
+              className={`flex items-start gap-3.5 rounded-2xl border-2 p-4 text-left transition ${
+                active
+                  ? 'border-primary bg-primary/5 shadow-sm ring-2 ring-primary/15'
+                  : 'border-border bg-surface hover:border-primary/40 hover:bg-canvas'
+              }`}
+            >
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                  active ? 'bg-primary text-white' : 'bg-indigo-50 text-primary dark:bg-indigo-950/60'
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-extrabold text-ink">{mode.title}</p>
+                <p className="mt-0.5 text-xs text-muted">{mode.subtitle}</p>
+                <span className="mt-1.5 inline-block rounded-full bg-canvas px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  {mode.badge}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Live Playable Stage */}
       <Card className="overflow-hidden border-2 border-primary/20 p-0">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-slate-50/80 px-5 py-4 dark:bg-slate-900/60">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white">
-              {selectedTemplate.number}
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-ink">
-                  {selectedTemplate.nameVi} ({selectedTemplate.nameEn})
-                </h2>
-                <Badge variant="primary">{ENGINE_LABELS[selectedTemplate.engine]}</Badge>
-              </div>
-              <p className="text-xs text-muted">
-                Bộ dữ liệu đang dùng: <strong className="text-ink">{activeGameTitle}</strong> ({activeItems.length} mục)
-              </p>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-lg font-extrabold text-ink">
+                {selectedTemplate.nameVi}
+              </h2>
+              <Badge variant="primary">{selectedTemplate.category}</Badge>
             </div>
+            <p className="text-xs text-muted">
+              Bộ dữ liệu: <strong className="text-ink">{activeGameTitle}</strong> ({activeItems.length} mục)
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -303,6 +427,15 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
                 </option>
               ))}
             </select>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setSoundMuted((m) => !m)}
+              aria-label={soundMuted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
+            >
+              {soundMuted ? <VolumeX className="h-4 w-4 text-muted" /> : <Volume2 className="h-4 w-4 text-primary" />}
+              <span className="hidden sm:inline">{soundMuted ? 'Tắt tiếng' : 'Âm thanh'}</span>
+            </Button>
             {activeGameId !== 'default' && isLoggedIn && (
               <Button
                 size="sm"
@@ -322,6 +455,7 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
             key={`${selectedTemplate.slug}-${activeGameId}`}
             template={selectedTemplate}
             items={activeItems}
+            muted={soundMuted}
           />
         </div>
       </Card>
@@ -371,9 +505,11 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-ink">Kho trò chơi đã lưu ({savedGames.length})</h2>
+            <h2 className="font-display text-xl font-extrabold text-ink">
+              Kho bộ câu hỏi đã lưu ({savedGames.length})
+            </h2>
             <p className="text-sm text-muted">
-              Các bộ trò chơi của giáo viên được lưu trong cơ sở dữ liệu — sẵn sàng mở phòng PIN thi đấu.
+              Các bộ câu hỏi của giáo viên được lưu trong cơ sở dữ liệu — sẵn sàng chơi ngay hoặc mở phòng PIN.
             </p>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-ink">
@@ -383,14 +519,14 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
               onChange={(e) => setShowLeaderboard(e.target.checked)}
               className="h-4 w-4 rounded accent-primary"
             />
-            Hiển thị bảng xếp hạng khi mở phòng PIN (tắt để bảo vệ tâm lý học sinh)
+            Hiện bảng xếp hạng khi mở phòng PIN
           </label>
         </div>
 
         {savedGames.length === 0 ? (
           <Card className="py-8 text-center">
             <p className="text-sm text-muted">
-              Chưa có trò chơi tùy chỉnh nào. Nhấn <strong>&ldquo;Tạo trò chơi mới&rdquo;</strong> để lưu bộ câu hỏi đầu tiên vào PostgreSQL!
+              Chưa có bộ trò chơi tùy chỉnh nào. Nhấn <strong>&ldquo;Tạo bộ câu hỏi mới&rdquo;</strong> để bắt đầu!
             </p>
           </Card>
         ) : (
@@ -421,7 +557,7 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
                       }}
                     >
                       <Play className="h-3.5 w-3.5" />
-                      Chơi thử
+                      Chơi ngay
                     </Button>
                     {isLoggedIn && (
                       <Button
@@ -443,85 +579,95 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
         )}
       </section>
 
-      {/* Full 40 Templates Catalog */}
-      <section className="space-y-4">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* Collapsible 40-Theme Template Browser */}
+      <Card className="p-0 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setThemesOpen((o) => !o)}
+          className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-canvas/70"
+        >
           <div>
-            <h2 className="text-xl font-bold text-ink">Danh mục đầy đủ 40 mẫu Trò chơi Học tập</h2>
-            <p className="text-sm text-muted">
-              Nhấn vào bất kỳ mẫu trò chơi nào để chuyển đổi ngay cơ chế hiển thị trên bộ nội dung hiện tại.
+            <h2 className="font-display text-base font-extrabold text-ink">
+              Thư viện 40 chủ đề &amp; biến thể mẫu ({GAMES_40_CATALOG.length} mẫu)
+            </h2>
+            <p className="text-xs text-muted">
+              Mở rộng để tìm theo môn học hoặc chuyển đổi nhanh nhãn mẫu trò chơi.
             </p>
           </div>
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm trong 40 trò chơi..."
-              className="w-full rounded-xl border border-border bg-surface py-2 pl-10 pr-3 text-sm text-ink"
-            />
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-muted transition ${themesOpen ? 'rotate-180 text-primary' : ''}`}
+          />
+        </button>
+
+        {themesOpen && (
+          <div className="space-y-4 border-t border-border p-5">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      selectedCategory === cat
+                        ? 'bg-primary text-white'
+                        : 'border border-border bg-canvas text-muted hover:text-ink'
+                    }`}
+                  >
+                    {cat === 'ALL' ? `Tất cả (${GAMES_40_CATALOG.length})` : cat}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm biến thể..."
+                  className="w-full rounded-xl border border-border bg-canvas py-1.5 pl-9 pr-3 text-xs text-ink"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {filteredCatalog.map((tpl) => {
+                const isSelected = tpl.slug === selectedTemplate.slug;
+                return (
+                  <button
+                    key={tpl.slug}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplate(tpl);
+                      playGameSfx('click', soundMuted);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-left transition ${
+                      isSelected
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-canvas hover:border-primary/50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-ink">{tpl.nameVi}</p>
+                      <p className="truncate text-[11px] text-muted">{tpl.nameEn}</p>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">
+                      {tpl.engine}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                selectedCategory === cat
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'border border-border bg-surface text-muted hover:text-ink'
-              }`}
-            >
-              {cat === 'ALL' ? `Tất cả (${GAMES_40_CATALOG.length})` : cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {filteredCatalog.map((tpl) => {
-            const isSelected = tpl.slug === selectedTemplate.slug;
-            return (
-              <button
-                key={tpl.slug}
-                type="button"
-                onClick={() => {
-                  setSelectedTemplate(tpl);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
-                  isSelected
-                    ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-                    : 'border-border bg-surface hover:border-primary/50 hover:shadow-sm'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    #{tpl.number}
-                  </span>
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-primary dark:bg-indigo-950/60">
-                    {tpl.engine.toUpperCase()}
-                  </span>
-                </div>
-                <div className="mt-3 space-y-0.5">
-                  <p className="font-bold text-ink group-hover:text-primary">{tpl.nameVi}</p>
-                  <p className="text-xs text-muted">{tpl.nameEn}</p>
-                </div>
-                <p className="mt-2 text-[11px] text-muted">{tpl.category}</p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        )}
+      </Card>
 
       {/* Create Game Modal */}
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Tạo trò chơi học tập mới"
+        title="Tạo bộ câu hỏi trò chơi mới"
       >
         <form onSubmit={handleCreateGame} className="space-y-4">
           <Input
@@ -544,12 +690,12 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
             />
           </div>
           <Select
-            label="Mẫu trò chơi mặc định"
+            label="Chế độ chơi mặc định"
             value={newTemplateSlug}
             onChange={(e) => setNewTemplateSlug(e.target.value)}
-            options={GAMES_40_CATALOG.map((g) => ({
-              value: g.slug,
-              label: `${g.number}. ${g.nameVi} (${g.nameEn})`,
+            options={SIGNATURE_MODES.map((m) => ({
+              value: m.slug,
+              label: `${m.title} — ${m.subtitle}`,
             }))}
           />
           <div className="space-y-1.5">
@@ -580,34 +726,39 @@ export function GamesHubClient({ isLoggedIn, initialGames }: GamesHubClientProps
   );
 }
 
-/* ================= 4 PLAYABLE INTERACTIVE ENGINES ================= */
+/* ================= 4 ELEVATED PLAYABLE INTERACTIVE ENGINES ================= */
 
 function PlayableEngineStage({
   template,
   items,
+  muted,
 }: {
   template: GameTemplateItem;
   items: GameContentItem[];
+  muted: boolean;
 }) {
   if (template.engine === 'matching') {
-    return <MatchingEngine items={items} />;
+    return <MatchingEngine items={items} muted={muted} />;
   }
   if (template.engine === 'word') {
-    return <WordEngine items={items} />;
+    return <WordEngine items={items} muted={muted} />;
   }
   if (template.engine === 'box') {
-    return <BoxEngine items={items} />;
+    return <BoxEngine items={items} muted={muted} />;
   }
-  return <QuizEngine items={items} />;
+  return <QuizEngine items={items} muted={muted} />;
 }
 
-/* Engine 1: Quiz / Speed Quiz / True-False / Space Mission / Adventure Quest */
-function QuizEngine({ items }: { items: GameContentItem[] }) {
+/* Engine 1: Speed Quiz with optional 15s Timer + Speed Bonus + SFX */
+function QuizEngine({ items, muted }: { items: GameContentItem[]; muted: boolean }) {
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  const [timedMode, setTimedMode] = useState(true);
+  const [secLeft, setSecLeft] = useState(15);
 
   const current = items[idx];
   const options = useMemo(() => {
@@ -617,21 +768,46 @@ function QuizEngine({ items }: { items: GameContentItem[] }) {
     return [current.answer, ...pool.slice(0, 3)];
   }, [current, items]);
 
+  useEffect(() => {
+    if (!timedMode || selected !== null || finished) return;
+    const id = setInterval(() => {
+      setSecLeft((prev) => {
+        if (prev <= 1) {
+          setSelected('__TIMEOUT__');
+          setStreak(0);
+          playGameSfx('wrong', muted);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [timedMode, selected, finished, muted]);
+
   function pick(opt: string) {
     if (selected !== null) return;
     setSelected(opt);
     const correct = opt.trim().toLowerCase() === current.answer.trim().toLowerCase();
     const { delta, nextStreak } = calculateGameScore(correct, streak);
-    setScore((s) => s + delta);
+    const speedBonus = correct && timedMode ? secLeft * 5 : 0;
+    setScore((s) => s + delta + speedBonus);
     setStreak(nextStreak);
+    if (correct) {
+      setCorrectCount((c) => c + 1);
+      playGameSfx('correct', muted);
+    } else {
+      playGameSfx('wrong', muted);
+    }
   }
 
   function next() {
     if (idx + 1 >= items.length) {
       setFinished(true);
+      playGameSfx('win', muted);
     } else {
       setIdx((i) => i + 1);
       setSelected(null);
+      setSecLeft(15);
     }
   }
 
@@ -639,21 +815,29 @@ function QuizEngine({ items }: { items: GameContentItem[] }) {
     setIdx(0);
     setScore(0);
     setStreak(0);
+    setCorrectCount(0);
     setSelected(null);
     setFinished(false);
+    setSecLeft(15);
   }
 
   if (finished) {
+    const pct = Math.round((correctCount / Math.max(1, items.length)) * 100);
     return (
-      <div className="space-y-4 py-6 text-center">
-        <Trophy className="mx-auto h-12 w-12 text-amber-500" />
-        <h3 className="text-2xl font-extrabold text-ink">Hoàn thành thử thách!</h3>
-        <p className="text-base text-muted">
-          Tổng điểm của bạn: <strong className="text-2xl text-primary">{score}</strong> điểm
-        </p>
-        <Button onClick={reset}>
+      <div className="space-y-4 py-8 text-center">
+        <Trophy className="mx-auto h-14 w-14 text-amber-500" />
+        <h3 className="font-display text-2xl font-extrabold text-ink">Hoàn thành thử thách!</h3>
+        <div className="flex flex-wrap justify-center gap-4 text-sm">
+          <Badge variant="primary" className="px-4 py-1.5 text-sm">
+            Tổng điểm: {score}
+          </Badge>
+          <Badge variant="success" className="px-4 py-1.5 text-sm">
+            Đúng {correctCount}/{items.length} câu ({pct}%)
+          </Badge>
+        </div>
+        <Button size="lg" onClick={reset}>
           <RotateCcw className="h-4 w-4" />
-          Chơi lại
+          Chơi lại ngay
         </Button>
       </div>
     );
@@ -661,11 +845,34 @@ function QuizEngine({ items }: { items: GameContentItem[] }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold text-muted">
-          Câu {idx + 1} / {items.length}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div className="flex items-center gap-3">
+          <span className="font-bold text-ink">
+            Câu {idx + 1} / {items.length}
+          </span>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+            <input
+              type="checkbox"
+              checked={timedMode}
+              onChange={(e) => {
+                setTimedMode(e.target.checked);
+                setSecLeft(15);
+              }}
+              className="accent-primary"
+            />
+            Đếm giờ 15s (+điểm tốc độ)
+          </label>
+        </div>
         <div className="flex items-center gap-4">
+          {timedMode && (
+            <span
+              className={`inline-flex items-center gap-1 font-mono font-bold ${
+                secLeft <= 5 ? 'text-danger' : 'text-secondary'
+              }`}
+            >
+              <Clock className="h-4 w-4" /> {secLeft}s
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 font-bold text-amber-600">
             <Flame className="h-4 w-4" /> Chuỗi {streak}
           </span>
@@ -675,19 +882,32 @@ function QuizEngine({ items }: { items: GameContentItem[] }) {
         </div>
       </div>
 
-      <div className="rounded-2xl bg-slate-50 p-5 text-center dark:bg-slate-900">
-        <p className="font-student text-lg font-bold text-ink sm:text-xl">{current.prompt}</p>
+      {/* Progress / Timer bar */}
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+        <div
+          className={`h-full transition-all duration-500 ${
+            timedMode && secLeft <= 5 ? 'bg-danger' : 'bg-primary'
+          }`}
+          style={{
+            width: timedMode ? `${(secLeft / 15) * 100}%` : `${((idx + 1) / items.length) * 100}%`,
+          }}
+        />
+      </div>
+
+      <div className="rounded-2xl bg-slate-50 p-6 text-center dark:bg-slate-900">
+        <p className="font-student text-lg font-bold text-ink sm:text-2xl">{current.prompt}</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {options.map((opt) => {
+        {options.map((opt, optIdx) => {
           const isPicked = selected === opt;
           const isRight = opt.trim().toLowerCase() === current.answer.trim().toLowerCase();
-          let style = 'border-border bg-surface hover:border-primary';
+          const letter = ['A', 'B', 'C', 'D'][optIdx] || String(optIdx + 1);
+          let style = 'border-border bg-surface hover:border-primary hover:bg-primary/5';
           if (selected !== null) {
             if (isRight) style = 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300';
             else if (isPicked) style = 'border-danger bg-danger/10 text-danger';
-            else style = 'border-border bg-surface opacity-60';
+            else style = 'border-border bg-surface opacity-55';
           }
           return (
             <button
@@ -695,20 +915,28 @@ function QuizEngine({ items }: { items: GameContentItem[] }) {
               type="button"
               disabled={selected !== null}
               onClick={() => pick(opt)}
-              className={`flex items-center justify-between rounded-2xl border-2 p-4 text-left text-sm font-semibold transition ${style}`}
+              className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left text-sm font-semibold transition ${style}`}
             >
-              <span>{opt}</span>
-              {selected !== null && isRight && <CheckCircle2 className="h-5 w-5 text-emerald-600" />}
-              {selected !== null && isPicked && !isRight && <XCircle className="h-5 w-5 text-danger" />}
+              <span className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-canvas font-mono text-xs font-bold text-primary">
+                  {letter}
+                </span>
+                <span>{opt}</span>
+              </span>
+              {selected !== null && isRight && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />}
+              {selected !== null && isPicked && !isRight && <XCircle className="h-5 w-5 shrink-0 text-danger" />}
             </button>
           );
         })}
       </div>
 
       {selected !== null && (
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-muted">
+            {selected === '__TIMEOUT__' ? `Hết giờ! Đáp án đúng: ${current.answer}` : ''}
+          </span>
           <Button onClick={next}>
-            {idx + 1 >= items.length ? 'Xem kết quả' : 'Câu tiếp theo →'}
+            {idx + 1 >= items.length ? 'Xem tổng kết' : 'Câu tiếp theo →'}
           </Button>
         </div>
       )}
@@ -716,8 +944,8 @@ function QuizEngine({ items }: { items: GameContentItem[] }) {
   );
 }
 
-/* Engine 2: Matching Pairs / Memory / Group Sort / Drag & Drop */
-function MatchingEngine({ items }: { items: GameContentItem[] }) {
+/* Engine 2: Matching Pairs with SFX */
+function MatchingEngine({ items, muted }: { items: GameContentItem[]; muted: boolean }) {
   const [selectedPrompt, setSelectedPrompt] = useState<number | null>(null);
   const [matchedIndices, setMatchedIndices] = useState<number[]>([]);
   const [wrongFlash, setWrongFlash] = useState(false);
@@ -733,11 +961,14 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
     if (selectedPrompt === null || matchedIndices.includes(answerIdx)) return;
     setMoves((m) => m + 1);
     if (selectedPrompt === answerIdx) {
-      setMatchedIndices((prev) => [...prev, answerIdx]);
+      const nextMatched = [...matchedIndices, answerIdx];
+      setMatchedIndices(nextMatched);
       setSelectedPrompt(null);
+      playGameSfx(nextMatched.length === items.length ? 'win' : 'correct', muted);
     } else {
       setWrongFlash(true);
-      setTimeout(() => setWrongFlash(false), 500);
+      playGameSfx('wrong', muted);
+      setTimeout(() => setWrongFlash(false), 450);
     }
   }
 
@@ -753,9 +984,9 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted">
-          Chọn 1 câu hỏi bên trái, rồi nhấn đáp án khớp bên phải. Đã ghép:{' '}
+          Chọn câu hỏi bên trái, rồi ghép đáp án bên phải:{' '}
           <strong className="text-primary">
-            {matchedIndices.length}/{items.length}
+            {matchedIndices.length}/{items.length} cặp
           </strong>
         </span>
         <div className="flex items-center gap-3">
@@ -767,17 +998,19 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
       </div>
 
       {allDone ? (
-        <div className="rounded-2xl bg-emerald-50 p-6 text-center dark:bg-emerald-950/30">
-          <Trophy className="mx-auto mb-2 h-10 w-10 text-amber-500" />
-          <p className="text-lg font-bold text-ink">Xuất sắc! Bạn đã ghép đúng tất cả {items.length} cặp sau {moves} lượt.</p>
-          <Button className="mt-3" size="sm" onClick={reset}>
-            Chơi lại
+        <div className="rounded-2xl bg-emerald-50 p-8 text-center dark:bg-emerald-950/30">
+          <Trophy className="mx-auto mb-2 h-12 w-12 text-amber-500" />
+          <p className="font-display text-xl font-extrabold text-ink">
+            Xuất sắc! Hoàn thành {items.length} cặp sau {moves} lượt.
+          </p>
+          <Button className="mt-4" onClick={reset}>
+            <RotateCcw className="h-4 w-4" /> Chơi lại
           </Button>
         </div>
       ) : (
         <div className={`grid gap-4 md:grid-cols-2 ${wrongFlash ? 'animate-pulse' : ''}`}>
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Cột câu hỏi / Khái niệm</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">Câu hỏi / Khái niệm</p>
             {items.map((it, idx) => {
               const matched = matchedIndices.includes(idx);
               const active = selectedPrompt === idx;
@@ -786,12 +1019,15 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
                   key={idx}
                   type="button"
                   disabled={matched}
-                  onClick={() => setSelectedPrompt(idx)}
-                  className={`w-full rounded-xl border-2 p-3 text-left text-sm font-medium transition ${
+                  onClick={() => {
+                    setSelectedPrompt(idx);
+                    playGameSfx('click', muted);
+                  }}
+                  className={`w-full rounded-xl border-2 p-3.5 text-left text-sm font-medium transition ${
                     matched
                       ? 'border-emerald-400 bg-emerald-50/70 text-emerald-700 line-through opacity-60 dark:bg-emerald-950/30'
                       : active
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-primary bg-primary/10 text-primary shadow-sm'
                       : 'border-border bg-surface text-ink hover:border-primary/50'
                   }`}
                 >
@@ -802,7 +1038,7 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Cột đáp án tương ứng</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">Đáp án tương ứng</p>
             {shuffledAnswers.map((ans) => {
               const matched = matchedIndices.includes(ans.idx);
               return (
@@ -811,7 +1047,7 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
                   type="button"
                   disabled={matched || selectedPrompt === null}
                   onClick={() => handleSelectAnswer(ans.idx)}
-                  className={`w-full rounded-xl border-2 p-3 text-left text-sm font-semibold transition ${
+                  className={`w-full rounded-xl border-2 p-3.5 text-left text-sm font-semibold transition ${
                     matched
                       ? 'border-emerald-400 bg-emerald-50/70 text-emerald-700 opacity-60 dark:bg-emerald-950/30'
                       : selectedPrompt !== null
@@ -830,11 +1066,12 @@ function MatchingEngine({ items }: { items: GameContentItem[] }) {
   );
 }
 
-/* Engine 3: Word Unscramble / Hangman / Anagram / Spelling Bee */
-function WordEngine({ items }: { items: GameContentItem[] }) {
+/* Engine 3: Word Unscramble with Hint & SFX */
+function WordEngine({ items, muted }: { items: GameContentItem[]; muted: boolean }) {
   const [idx, setIdx] = useState(0);
   const [guess, setGuess] = useState('');
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [hintChars, setHintChars] = useState(0);
   const [score, setScore] = useState(0);
 
   const current = items[idx];
@@ -845,9 +1082,11 @@ function WordEngine({ items }: { items: GameContentItem[] }) {
     if (!current) return;
     if (guess.trim().toLowerCase() === current.answer.trim().toLowerCase()) {
       setStatus('correct');
-      setScore((s) => s + 100);
+      setScore((s) => s + Math.max(40, 100 - hintChars * 20));
+      playGameSfx('correct', muted);
     } else {
       setStatus('wrong');
+      playGameSfx('wrong', muted);
     }
   }
 
@@ -855,6 +1094,7 @@ function WordEngine({ items }: { items: GameContentItem[] }) {
     setIdx((i) => (i + 1) % items.length);
     setGuess('');
     setStatus('idle');
+    setHintChars(0);
   }
 
   return (
@@ -866,15 +1106,20 @@ function WordEngine({ items }: { items: GameContentItem[] }) {
         <span className="font-bold text-primary">Điểm: {score}</span>
       </div>
 
-      <div className="rounded-2xl bg-slate-50 p-5 text-center dark:bg-slate-900">
-        <p className="text-sm text-muted">Gợi ý:</p>
-        <p className="mt-1 text-lg font-bold text-ink">{current.prompt}</p>
-        <div className="mt-4 inline-flex flex-wrap justify-center gap-1.5 rounded-xl bg-surface px-4 py-2 font-mono text-lg font-extrabold tracking-widest text-primary shadow-sm">
+      <div className="rounded-2xl bg-slate-50 p-6 text-center dark:bg-slate-900">
+        <p className="text-xs font-bold uppercase tracking-wider text-muted">Gợi ý câu hỏi</p>
+        <p className="mt-1 font-student text-lg font-bold text-ink sm:text-xl">{current.prompt}</p>
+        <div className="mt-4 inline-flex flex-wrap justify-center gap-1.5 rounded-xl bg-surface px-5 py-2.5 font-mono text-xl font-extrabold tracking-widest text-primary shadow-sm">
           {scrambled}
         </div>
+        {hintChars > 0 && (
+          <p className="mt-3 text-xs font-semibold text-amber-600">
+            Gợi ý bắt đầu bằng: <span className="font-mono text-sm">{current.answer.slice(0, hintChars)}...</span>
+          </p>
+        )}
       </div>
 
-      <form onSubmit={handleCheck} className="flex flex-col gap-3 sm:flex-row">
+      <form onSubmit={handleCheck} className="flex flex-col gap-2.5 sm:flex-row">
         <input
           type="text"
           value={guess}
@@ -882,31 +1127,38 @@ function WordEngine({ items }: { items: GameContentItem[] }) {
             setGuess(e.target.value);
             if (status !== 'idle') setStatus('idle');
           }}
-          placeholder="Nhập từ khóa đúng..."
+          placeholder="Nhập đáp án đúng..."
           className="flex-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-ink"
         />
         <Button type="submit">Kiểm tra</Button>
-        <Button type="button" variant="outline" onClick={nextWord}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setHintChars((h) => Math.min(current.answer.length - 1, h + 2))}
+        >
+          Gợi ý chữ
+        </Button>
+        <Button type="button" variant="secondary" onClick={nextWord}>
           Từ tiếp theo →
         </Button>
       </form>
 
       {status === 'correct' && (
         <p className="text-sm font-semibold text-emerald-600">
-          Chính xác! Đáp án là &ldquo;{current.answer}&rdquo; (+100 điểm).
+          Chính xác! Đáp án là &ldquo;{current.answer}&rdquo;.
         </p>
       )}
       {status === 'wrong' && (
         <p className="text-sm font-semibold text-danger">
-          Chưa chính xác, hãy thử lại hoặc nhấn gợi ý chữ cái đầu: <strong>{current.answer.slice(0, 2)}...</strong>
+          Chưa chính xác — thử lại hoặc nhấn &ldquo;Gợi ý chữ&rdquo; nhé!
         </p>
       )}
     </div>
   );
 }
 
-/* Engine 4: Open the Box / Lucky Number / Treasure Hunt / Bingo */
-function BoxEngine({ items }: { items: GameContentItem[] }) {
+/* Engine 4: Open the Box with SFX & Projector Clarity */
+function BoxEngine({ items, muted }: { items: GameContentItem[]; muted: boolean }) {
   const [opened, setOpened] = useState<number[]>([]);
   const [activeBox, setActiveBox] = useState<number | null>(null);
   const [revealedAnswer, setRevealedAnswer] = useState(false);
@@ -915,13 +1167,14 @@ function BoxEngine({ items }: { items: GameContentItem[] }) {
     if (!opened.includes(i)) setOpened((prev) => [...prev, i]);
     setActiveBox(i);
     setRevealedAnswer(false);
+    playGameSfx('click', muted);
   }
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted">
-          Nhấn vào một hộp bí mật để mở câu hỏi cho học sinh trên màn hình lớp học.
+          Đã mở <strong className="text-primary">{opened.length}/{items.length}</strong> hộp câu hỏi trên màn hình lớp học.
         </span>
         <Button
           size="sm"
@@ -962,18 +1215,25 @@ function BoxEngine({ items }: { items: GameContentItem[] }) {
       </div>
 
       {activeBox !== null && items[activeBox] && (
-        <div className="rounded-2xl border-2 border-amber-400/50 bg-amber-50/50 p-5 text-center dark:bg-amber-950/20">
+        <div className="rounded-2xl border-2 border-amber-400/50 bg-amber-50/50 p-6 text-center dark:bg-amber-950/20">
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
             <Layers className="h-3.5 w-3.5" /> Câu hỏi trong Hộp #{activeBox + 1}
           </div>
-          <p className="font-student text-xl font-bold text-ink">{items[activeBox].prompt}</p>
+          <p className="font-student text-xl font-bold text-ink sm:text-2xl">{items[activeBox].prompt}</p>
           <div className="mt-4">
             {revealedAnswer ? (
-              <p className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+              <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
                 Đáp án: {items[activeBox].answer}
               </p>
             ) : (
-              <Button size="sm" variant="accent" onClick={() => setRevealedAnswer(true)}>
+              <Button
+                size="sm"
+                variant="accent"
+                onClick={() => {
+                  setRevealedAnswer(true);
+                  playGameSfx('correct', muted);
+                }}
+              >
                 <Users className="h-4 w-4" />
                 Hiện đáp án
               </Button>

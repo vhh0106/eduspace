@@ -1,16 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
-import { PDFDocument } from 'pdf-lib';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import * as XLSX from 'xlsx';
 import { useApp } from '@/components/providers/AppProviders';
 import { Badge, Button, Card, Input, Tabs } from '@/components/ui/primitives';
+import { type ShuffledExamVariant } from '@/modules/documents/exam-shuffler';
 import {
-  calculateGradebookRow,
-  renderMailMerge,
-  type ShuffledExamVariant,
-} from '@/modules/documents/exam-shuffler';
-import { Award, Download, FileSpreadsheet, FileText, Layers, Shuffle, Sparkles } from 'lucide-react';
+  ArrowDown,
+  ArrowUp,
+  Award,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Layers,
+  ShieldCheck,
+  Shuffle,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 
 const SAMPLE_BANK = `Câu 1: Thủ đô của nước Cộng hòa Xã hội Chủ nghĩa Việt Nam là gì?
 *A. Hà Nội
@@ -36,63 +45,49 @@ B. Carbon dioxide
 *C. Nitơ
 D. Argon`;
 
-const ALL_19_DOC_TOOLS = [
-  { name: '01. Trộn đề kiểm tra nhiều mã đề', ready: true, tab: 'exam' },
-  { name: '02. Tạo đáp án tự động từ ngân hàng câu hỏi', ready: true, tab: 'exam' },
-  { name: '03. Gộp nhiều file PDF', ready: true, tab: 'pdf' },
-  { name: '04. Tách trang tài liệu PDF', ready: true, tab: 'pdf' },
-  { name: '05. Nhập danh sách học sinh từ Excel', ready: true, tab: 'gradebook' },
-  { name: '06. Xuất bảng điểm Excel chuẩn TT22', ready: true, tab: 'gradebook' },
-  { name: '07. Tạo giấy khen hàng loạt', ready: true, tab: 'certificates' },
-  { name: '08. Tạo chứng nhận hàng loạt', ready: true, tab: 'certificates' },
-  { name: '09. Trộn thư Mail Merge', ready: true, tab: 'certificates' },
-  { name: '10. Chuẩn hóa văn bản & dấu câu tiếng Việt', ready: true, tab: 'normalize' },
-  { name: '11. Chuẩn hóa font chữ xuất Word', ready: true, tab: 'normalize' },
-  { name: '12. Tạo mục lục tự động', ready: true, tab: 'normalize' },
-  { name: '13. Đánh số trang in ấn (CSS Print)', ready: true, tab: 'normalize' },
-  { name: '14. Chuyển đổi tài liệu HTML/Markdown sang Word', ready: true, tab: 'normalize' },
-  { name: '15–19. Gộp/tách DOCX phức tạp, Trích xuất ảnh/PPTX, PDF→PPTX & OCR', ready: false, tab: 'catalog' },
-];
-
 export function DocumentsHubClient() {
   const { toast } = useApp();
   const [tab, setTab] = useState('exam');
 
-  // 1. Exam Shuffler State
+  // 1. Exam Shuffler Pro State
+  const [schoolHeader, setSchoolHeader] = useState('TRƯỜNG THCS CHU VĂN AN');
+  const [examTitle, setExamTitle] = useState('KIỂM TRA GIỮA HỌC KỲ I — NĂM HỌC 2026–2027');
+  const [examSubject, setExamSubject] = useState('Môn: Tổng hợp · Thời gian: 45 phút');
   const [bankText, setBankText] = useState(SAMPLE_BANK);
   const [variantCount, setVariantCount] = useState(4);
   const [startCode, setStartCode] = useState(101);
   const [shuffling, setShuffling] = useState(false);
   const [variants, setVariants] = useState<ShuffledExamVariant[]>([]);
+  const [previewIdx, setPreviewIdx] = useState(0);
 
-  // 2. PDF Merge & Split State
+  // 2. PDF Pro (Merge + Reorder, Split, Watermark)
   const [pdfFiles, setPdfFiles] = useState<File[]>([]);
   const [splitFile, setSplitFile] = useState<File | null>(null);
   const [splitRange, setSplitRange] = useState('1-2');
+  const [wmFile, setWmFile] = useState<File | null>(null);
+  const [wmText, setWmText] = useState('EDUSPACE - TAI LIEU BAN QUYEN');
   const [pdfWorking, setPdfWorking] = useState(false);
 
-  // 3. Excel Gradebook State
-  const [grades, setGrades] = useState([
-    calculateGradebookRow({ fullName: 'Nguyễn Minh Khôi', tx1: 8.5, tx2: 9.0, gk: 8.5, ck: 9.0 }),
-    calculateGradebookRow({ fullName: 'Trần Ngọc Hân', tx1: 7.5, tx2: 8.0, gk: 7.0, ck: 8.0 }),
-    calculateGradebookRow({ fullName: 'Lê Hoàng Phúc', tx1: 6.0, tx2: 6.5, gk: 5.5, ck: 6.0 }),
-  ]);
-
-  // 4. Batch Certificates & Mail Merge State
-  const [mergeCsv, setMergeCsv] = useState(
-    'Nguyễn Minh Khôi, 7A1, Học sinh Xuất sắc học kỳ I\nTrần Ngọc Hân, 7A1, Giải Nhất cuộc thi STEAM cấp trường\nLê Hoàng Phúc, 7A1, Học sinh Tiêu biểu tiến bộ vượt bậc'
-  );
-  const [mergeTemplate, setMergeTemplate] = useState(
-    'GIẤY KHEN\nTrường THCS EduSpace trân trọng tuyên dương em {{ho_ten}} — Lớp {{lop}}\nĐã đạt thành tích: {{thanh_tich}}.'
-  );
-  const [mergedOutputs, setMergedOutputs] = useState<string[]>([]);
-
-  // 5. Text Normalizer State
+  // 3. Vietnamese Formatter & Auto-TOC
   const [rawDoc, setRawDoc] = useState(
     '## 1. Mục tiêu bài học\nHọc sinh   nắm vững kiến thức cơ bản ,biết vận dụng vào thực tế .\n\n## 2. Hoạt động trên lớp\nGiáo viên  chia nhóm thảo luận   và tổng kết .'
   );
   const [normalizedDoc, setNormalizedDoc] = useState('');
   const [tocItems, setTocItems] = useState<Array<{ id: string; text: string; level: number }>>([]);
+
+  // Auto-receive exam drafted from AI Studio!
+  useEffect(() => {
+    const imported = sessionStorage.getItem('eduspace_draft_exam');
+    if (imported && imported.trim().length > 20) {
+      setBankText(imported);
+      sessionStorage.removeItem('eduspace_draft_exam');
+      toast({
+        title: 'Đã nhận bộ đề từ AI Studio!',
+        description: 'Kiểm tra lại dấu * ở đáp án đúng rồi nhấn "Trộn đề ngay".',
+        variant: 'success',
+      });
+    }
+  }, [toast]);
 
   const runShuffle = async () => {
     setShuffling(true);
@@ -114,9 +109,10 @@ export function DocumentsHubClient() {
         return;
       }
       setVariants(json.data.variants);
+      setPreviewIdx(0);
       toast({
-        title: `Đã tạo ${json.data.variants.length} mã đề thành công!`,
-        description: `Mỗi mã đề gồm ${json.data.questionCount} câu hỏi kèm đáp án tự động.`,
+        title: `Đã tạo ${json.data.variants.length} mã đề chuẩn in ấn!`,
+        description: `Mỗi mã đề gồm ${json.data.questionCount} câu hỏi kèm bảng đáp án Excel.`,
         variant: 'success',
       });
     } finally {
@@ -124,20 +120,32 @@ export function DocumentsHubClient() {
     }
   };
 
-  const downloadExamWord = (variant: ShuffledExamVariant) => {
-    const html = `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5}h1{text-align:center;font-size:16pt}p{margin:6px 0}</style></head><body><h1>ĐỀ KIỂM TRA — MÃ ĐỀ ${variant.examCode}</h1>${variant.questions
-      .map(
-        (q) =>
-          `<p><b>Câu ${q.number}:</b> ${q.stem}</p>${q.options
-            .map((o) => `<p style="margin-left:18px">${o.label}. ${o.text}</p>`)
-            .join('')}`
-      )
-      .join('')}</body></html>`;
+  const renderExamBodyHtml = (variant: ShuffledExamVariant) => `
+    <div style="page-break-after:always">
+      <table style="width:100%;border-collapse:collapse;margin-bottom:12pt">
+        <tr>
+          <td style="width:45%;text-align:center;vertical-align:top"><b>${schoolHeader}</b><br/><i>Đề chính thức</i></td>
+          <td style="width:55%;text-align:center;vertical-align:top"><b>${examTitle}</b><br/>${examSubject}<br/><b>MÃ ĐỀ: ${variant.examCode}</b></td>
+        </tr>
+      </table>
+      <p style="border:1px solid #444;padding:6pt;margin-bottom:12pt">Họ và tên học sinh: .................................................... Lớp: .......... SBD: ..........</p>
+      ${variant.questions
+        .map(
+          (q) =>
+            `<p style="margin:6pt 0 2pt"><b>Câu ${q.number}:</b> ${q.stem}</p><p style="margin:0 0 6pt 16pt">${q.options
+              .map((o) => `<b>${o.label}.</b> ${o.text}`)
+              .join(' &nbsp;&nbsp;&nbsp; ')}</p>`
+        )
+        .join('')}
+    </div>`;
+
+  const downloadWordDoc = (htmlSections: string, filename: string) => {
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.45;color:#000}</style></head><body>${htmlSections}</body></html>`;
     const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `De_Kiem_Tra_Ma_${variant.examCode}.doc`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -157,10 +165,18 @@ export function DocumentsHubClient() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'DapAn');
     XLSX.writeFile(wb, `Bang_Dap_An_${variants.length}_Ma_De.xlsx`);
-    toast({ title: 'Đã xuất bảng đáp án Excel (.xlsx)', variant: 'success' });
+    toast({ title: 'Đã xuất bảng đáp án Excel (.xlsx)!', variant: 'success' });
   };
 
-  const handleMergePdfs = async () => {
+  const movePdfFile = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= pdfFiles.length) return;
+    const copy = [...pdfFiles];
+    [copy[idx], copy[target]] = [copy[target], copy[idx]];
+    setPdfFiles(copy);
+  };
+
+  const mergePdfs = async () => {
     if (pdfFiles.length < 2) {
       toast({ title: 'Chọn ít nhất 2 file PDF để gộp', variant: 'warning' });
       return;
@@ -170,414 +186,399 @@ export function DocumentsHubClient() {
       const merged = await PDFDocument.create();
       for (const file of pdfFiles) {
         const bytes = await file.arrayBuffer();
-        const src = await PDFDocument.load(bytes);
-        const copied = await merged.copyPages(src, src.getPageIndices());
-        copied.forEach((p) => merged.addPage(p));
+        const doc = await PDFDocument.load(bytes);
+        const pages = await merged.copyPages(doc, doc.getPageIndices());
+        pages.forEach((p) => merged.addPage(p));
       }
-      const outBytes = await merged.save();
-      const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
+      const out = await merged.save();
+      const blob = new Blob([out as unknown as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `EduSpace_Merged_${Date.now()}.pdf`;
+      a.download = `EduSpace_Merged_${pdfFiles.length}_Files.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      toast({ title: `Đã gộp ${pdfFiles.length} file PDF thành công!`, variant: 'success' });
+      toast({ title: `Đã gộp ${pdfFiles.length} file PDF (${merged.getPageCount()} trang)!`, variant: 'success' });
     } catch {
-      toast({ title: 'Không thể gộp PDF', description: 'Đảm bảo các file PDF hợp lệ và không bị mã hóa mật khẩu.', variant: 'error' });
+      toast({ title: 'Không thể đọc 1 trong các file PDF (có thể file có mật khẩu).', variant: 'error' });
     } finally {
       setPdfWorking(false);
     }
   };
 
-  const handleSplitPdf = async () => {
-    if (!splitFile) {
-      toast({ title: 'Vui lòng chọn 1 file PDF cần tách', variant: 'warning' });
-      return;
-    }
+  const splitPdf = async () => {
+    if (!splitFile) return;
     setPdfWorking(true);
     try {
       const bytes = await splitFile.arrayBuffer();
       const src = await PDFDocument.load(bytes);
       const total = src.getPageCount();
-      const [startStr, endStr] = splitRange.split('-').map((s) => s.trim());
-      const start = Math.max(1, Number(startStr) || 1);
-      const end = Math.min(total, Number(endStr) || start);
-      const indices: number[] = [];
-      for (let i = start - 1; i <= end - 1; i++) indices.push(i);
-
+      const indices = new Set<number>();
+      for (const part of splitRange.split(',').map((s) => s.trim())) {
+        if (part.includes('-')) {
+          const [a, b] = part.split('-').map(Number);
+          for (let p = Math.max(1, a); p <= Math.min(total, b); p++) indices.add(p - 1);
+        } else {
+          const p = Number(part);
+          if (p >= 1 && p <= total) indices.add(p - 1);
+        }
+      }
+      if (indices.size === 0) {
+        toast({ title: `Khoảng trang không hợp lệ (tài liệu có ${total} trang).`, variant: 'error' });
+        return;
+      }
       const outDoc = await PDFDocument.create();
-      const copied = await outDoc.copyPages(src, indices);
+      const copied = await outDoc.copyPages(src, Array.from(indices).sort((a, b) => a - b));
       copied.forEach((p) => outDoc.addPage(p));
-      const outBytes = await outDoc.save();
-      const blob = new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' });
+      const out = await outDoc.save();
+      const blob = new Blob([out as unknown as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `EduSpace_Split_P${start}-P${end}.pdf`;
+      a.download = `EduSpace_Split_${splitRange.replace(/\s+/g, '')}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      toast({ title: `Đã tách trang ${start}–${end} (tổng ${total} trang)`, variant: 'success' });
-    } catch {
-      toast({ title: 'Không thể tách PDF', description: 'Kiểm tra lại file PDF và khoảng trang (ví dụ: 1-3).', variant: 'error' });
+      toast({ title: `Đã tách ${indices.size} trang PDF thành công!`, variant: 'success' });
     } finally {
       setPdfWorking(false);
     }
   };
 
-  const handleImportGradeExcel = async (file: File) => {
+  const watermarkPdf = async () => {
+    if (!wmFile || !wmText.trim()) return;
+    setPdfWorking(true);
     try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf);
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
-      const parsed = rows
-        .map((r) =>
-          calculateGradebookRow({
-            fullName: String(r['Họ tên'] || r['HoTen'] || r['fullName'] || 'Học sinh'),
-            tx1: Number(r['TX1'] ?? r['tx1']),
-            tx2: Number(r['TX2'] ?? r['tx2']),
-            gk: Number(r['GK'] ?? r['gk']),
-            ck: Number(r['CK'] ?? r['ck']),
-          })
-        )
-        .filter((r) => r.fullName);
-      if (parsed.length > 0) {
-        setGrades(parsed);
-        toast({ title: `Đã nhập ${parsed.length} học sinh từ Excel`, variant: 'success' });
+      const bytes = await wmFile.arrayBuffer();
+      const doc = await PDFDocument.load(bytes);
+      const font = await doc.embedFont(StandardFonts.HelveticaBold);
+      const cleanText = wmText
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .replace(/[^\x20-\x7E]/g, ' ');
+
+      for (const page of doc.getPages()) {
+        const { width, height } = page.getSize();
+        page.drawText(cleanText, {
+          x: width * 0.14,
+          y: height * 0.42,
+          size: 28,
+          font,
+          color: rgb(0.45, 0.45, 0.55),
+          opacity: 0.25,
+          rotate: degrees(32),
+        });
       }
+      const out = await doc.save();
+      const blob = new Blob([out as unknown as BlobPart], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `EduSpace_Watermarked_${wmFile.name}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: `Đã đóng dấu bản quyền lên ${doc.getPageCount()} trang PDF!`, variant: 'success' });
     } catch {
-      toast({ title: 'Lỗi đọc file Excel', variant: 'error' });
+      toast({ title: 'Không thể đóng dấu tệp PDF này.', variant: 'error' });
+    } finally {
+      setPdfWorking(false);
     }
-  };
-
-  const exportGradebookExcel = () => {
-    const ws = XLSX.utils.json_to_sheet(
-      grades.map((g, idx) => ({
-        STT: idx + 1,
-        'Họ và tên': g.fullName,
-        TX1: g.tx1 ?? '',
-        TX2: g.tx2 ?? '',
-        'Giữa kỳ (x2)': g.gk ?? '',
-        'Cuối kỳ (x3)': g.ck ?? '',
-        'Điểm TB': g.average,
-        'Xếp loại TT22': g.rating,
-      }))
-    );
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'BangDiem');
-    XLSX.writeFile(wb, 'EduSpace_Bang_Diem_TT22.xlsx');
-    toast({ title: 'Đã xuất bảng điểm Excel (.xlsx)', variant: 'success' });
-  };
-
-  const runBatchMerge = () => {
-    const records = mergeCsv
-      .split('\n')
-      .map((line) => line.split(',').map((s) => s.trim()))
-      .filter((cols) => cols[0])
-      .map((cols) => ({
-        ho_ten: cols[0] || '',
-        lop: cols[1] || '',
-        thanh_tich: cols[2] || '',
-      }));
-    const out = renderMailMerge(mergeTemplate, records);
-    setMergedOutputs(out);
-    toast({ title: `Đã trộn ${out.length} giấy khen / văn bản hàng loạt`, variant: 'success' });
   };
 
   const runNormalize = async () => {
     const res = await fetch('/api/v1/documents/normalize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rawText: rawDoc }),
+      body: JSON.stringify({ content: rawDoc }),
     });
     const json = await res.json();
     if (json.success) {
       setNormalizedDoc(json.data.normalized);
       setTocItems(json.data.toc);
-      toast({ title: 'Đã chuẩn hóa văn bản & sinh mục lục tự động', variant: 'success' });
+      toast({ title: 'Đã chuẩn hóa văn bản & tạo mục lục!', variant: 'success' });
     }
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <Badge variant="secondary">Giai đoạn 4 • 19 Công cụ Xử lý Tài liệu & Hành chính</Badge>
-        <h1 className="mt-2 font-display text-3xl font-extrabold text-ink">
-          Trung tâm Xử lý Tài liệu Giáo dục
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          Trộn nhiều mã đề kèm đáp án Excel, gộp/tách PDF thật bằng pdf-lib, bảng điểm Excel TT22, giấy khen hàng loạt & chuẩn hóa văn bản.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <Badge variant="secondary">Trộn đề & PDF Chuyên nghiệp</Badge>
+          <h1 className="mt-2 font-display text-2xl font-extrabold text-ink sm:text-3xl">
+            Công cụ Đề thi & Xử lý PDF
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            Trộn nhiều mã đề chuẩn in A4 + Đáp án Excel, Gộp/Tách/Đóng dấu Watermark PDF bảo mật ngay trên trình duyệt, và Chuẩn hóa văn bản xuất Word.
+          </p>
+        </div>
+
+        {/* Clean cross-links replacing weaker duplicates */}
+        <div className="flex flex-wrap gap-2">
+          <Link href="/teacher/classes">
+            <Button size="sm" variant="outline">
+              <FileSpreadsheet className="h-4 w-4" /> Sổ điểm Excel TT22
+            </Button>
+          </Link>
+          <Link href="/tools">
+            <Button size="sm" variant="outline">
+              <Award className="h-4 w-4" /> Cấp Chứng nhận PDF
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <Tabs
         activeKey={tab}
         onChange={setTab}
         items={[
-          { key: 'exam', label: 'Trộn đề & Mã đề' },
-          { key: 'pdf', label: 'Gộp / Tách PDF' },
-          { key: 'gradebook', label: 'Bảng điểm Excel' },
-          { key: 'certificates', label: 'Giấy khen & Mail Merge' },
-          { key: 'normalize', label: 'Chuẩn hóa & Mục lục' },
-          { key: 'catalog', label: 'Danh mục 19 công cụ' },
+          { key: 'exam', label: 'Trộn Đề Kiểm Tra Pro' },
+          { key: 'pdf', label: 'Gộp, Tách & Watermark PDF' },
+          { key: 'normalize', label: 'Chuẩn hóa Văn bản & Word' },
         ]}
       />
 
+      {/* TAB 1: EXAM SHUFFLER PRO */}
       {tab === 'exam' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-base font-bold text-ink">Ngân hàng câu hỏi (đánh dấu * trước đáp án đúng)</h2>
-              <Badge variant="primary">API + Excel</Badge>
+              <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+                <Shuffle className="h-5 w-5 text-primary" /> 1. Thiết lập & Ngân hàng câu hỏi
+              </h2>
+              <Link href="/ai?tool=exam" className="text-xs font-semibold text-primary hover:underline">
+                Tạo đề bằng AI →
+              </Link>
             </div>
-            <textarea
-              rows={12}
-              value={bankText}
-              onChange={(e) => setBankText(e.target.value)}
-              className="w-full rounded-xl border border-border bg-canvas p-3.5 font-mono text-xs text-ink focus:border-primary focus:outline-none"
-            />
+
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <Input label="Tên trường" value={schoolHeader} onChange={(e) => setSchoolHeader(e.target.value)} />
+              <Input label="Môn & Thời gian" value={examSubject} onChange={(e) => setExamSubject(e.target.value)} />
+            </div>
+            <Input label="Tiêu đề kỳ kiểm tra" value={examTitle} onChange={(e) => setExamTitle(e.target.value)} />
+
             <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Số mã đề cần tạo (1–24)"
-                type="number"
-                min={1}
-                max={24}
-                value={variantCount}
-                onChange={(e) => setVariantCount(Number(e.target.value))}
-              />
-              <Input
-                label="Mã đề bắt đầu"
-                type="number"
-                value={startCode}
-                onChange={(e) => setStartCode(Number(e.target.value))}
+              <Input label="Số mã đề cần trộn" type="number" min={1} max={12} value={variantCount} onChange={(e) => setVariantCount(Number(e.target.value))} />
+              <Input label="Mã đề bắt đầu" type="number" min={100} max={999} value={startCode} onChange={(e) => setStartCode(Number(e.target.value))} />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-ink">
+                Dán câu hỏi (đặt dấu <code>*</code> trước đáp án đúng, VD: <code>*A. Hà Nội</code>)
+              </label>
+              <textarea
+                rows={11}
+                value={bankText}
+                onChange={(e) => setBankText(e.target.value)}
+                className="w-full rounded-xl border border-border bg-surface p-3 font-mono text-xs text-ink"
               />
             </div>
-            <Button onClick={runShuffle} loading={shuffling} className="w-full">
-              <Shuffle className="h-4 w-4" /> Trộn đề & Sinh bảng đáp án tự động
+
+            <Button onClick={runShuffle} loading={shuffling} size="lg" className="w-full">
+              <Shuffle className="h-4 w-4" /> Trộn {variantCount} mã đề & Sinh bảng đáp án
             </Button>
           </Card>
 
           <Card className="space-y-4 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-base font-bold text-ink">Kết quả ({variants.length} mã đề)</h2>
+              <h2 className="font-display text-base font-bold text-ink">2. Xem trước A4 & Xuất Word / Excel</h2>
               {variants.length > 0 && (
-                <Button variant="secondary" size="sm" onClick={downloadAnswerKeyExcel}>
-                  <FileSpreadsheet className="h-4 w-4" /> Xuất Đáp án Excel (.xlsx)
-                </Button>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() =>
+                      downloadWordDoc(
+                        variants.map(renderExamBodyHtml).join(''),
+                        `Tron_Bo_${variants.length}_Ma_De.doc`
+                      )
+                    }
+                  >
+                    <Download className="h-3.5 w-3.5" /> Tải tất cả ({variants.length} mã)
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={downloadAnswerKeyExcel}>
+                    <FileSpreadsheet className="h-3.5 w-3.5" /> Đáp án Excel
+                  </Button>
+                </div>
               )}
             </div>
+
             {variants.length === 0 ? (
-              <p className="text-sm text-muted">Nhấn &ldquo;Trộn đề&rdquo; để sinh các mã đề ngẫu nhiên và tải file Word / Excel.</p>
+              <div className="rounded-2xl border border-dashed border-border bg-canvas py-16 text-center text-sm text-muted">
+                Nhấn <strong>&ldquo;Trộn mã đề&rdquo;</strong> để xem trước bản in chuẩn A4 và tải trọn bộ Word + Excel đáp án.
+              </div>
             ) : (
-              <div className="space-y-3">
-                {variants.map((v) => (
-                  <div key={v.examCode} className="rounded-xl border border-border bg-canvas p-4">
-                    <div className="flex items-center justify-between">
-                      <Badge variant="primary">Mã đề {v.examCode}</Badge>
-                      <Button variant="outline" size="sm" onClick={() => downloadExamWord(v)}>
-                        <Download className="h-3.5 w-3.5" /> Tải file Word (.doc)
-                      </Button>
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {variants.map((v, idx) => (
+                    <button
+                      key={v.examCode}
+                      type="button"
+                      onClick={() => setPreviewIdx(idx)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                        previewIdx === idx ? 'bg-primary text-white' : 'border border-border bg-canvas text-ink'
+                      }`}
+                    >
+                      Mã {v.examCode}
+                    </button>
+                  ))}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      downloadWordDoc(
+                        renderExamBodyHtml(variants[previewIdx]),
+                        `De_Ma_${variants[previewIdx].examCode}.doc`
+                      )
+                    }
+                  >
+                    <Download className="h-3.5 w-3.5" /> Tải riêng Mã {variants[previewIdx].examCode}
+                  </Button>
+                </div>
+
+                {/* Live A4 Exam Preview */}
+                <div className="max-h-[460px] space-y-3 overflow-y-auto rounded-2xl border border-border bg-white p-5 text-xs text-slate-900 shadow-inner">
+                  <div className="flex justify-between border-b border-slate-300 pb-2 text-center">
+                    <div className="w-5/12">
+                      <p className="font-bold">{schoolHeader}</p>
+                      <p className="italic text-slate-500">Đề chính thức</p>
                     </div>
-                    <p className="mt-2 text-xs text-muted">
-                      Đáp án:{' '}
-                      <strong className="text-ink">
-                        {Object.entries(v.answerKey)
-                          .map(([num, ans]) => `${num}-${ans}`)
-                          .join(' · ')}
-                      </strong>
-                    </p>
+                    <div className="w-7/12">
+                      <p className="font-bold">{examTitle}</p>
+                      <p>{examSubject}</p>
+                      <p className="mt-0.5 inline-block rounded border border-slate-800 px-2 py-0.5 font-extrabold">
+                        MÃ ĐỀ: {variants[previewIdx].examCode}
+                      </p>
+                    </div>
                   </div>
-                ))}
+
+                  {variants[previewIdx].questions.map((q) => (
+                    <div key={q.number} className="space-y-1">
+                      <p>
+                        <strong>Câu {q.number}:</strong> {q.stem}
+                      </p>
+                      <div className="grid grid-cols-2 gap-1 pl-3 text-slate-700">
+                        {q.options.map((o) => (
+                          <span key={o.label}>
+                            <strong>{o.label}.</strong> {o.text}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="border-t border-slate-200 pt-2 text-[11px] text-emerald-700">
+                    <strong>Đáp án Mã {variants[previewIdx].examCode}:</strong>{' '}
+                    {Object.entries(variants[previewIdx].answerKey)
+                      .map(([k, val]) => `${k}-${val}`)
+                      .join(' · ')}
+                  </div>
+                </div>
               </div>
             )}
           </Card>
         </div>
       )}
 
+      {/* TAB 2: PDF PRO */}
       {tab === 'pdf' && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-3">
           <Card className="space-y-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-ink">
-              <Layers className="h-5 w-5 text-primary" /> Gộp nhiều file PDF (pdf-lib)
-            </div>
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+              <Layers className="h-5 w-5 text-primary" /> Gộp nhiều file PDF
+            </h2>
             <input
               type="file"
               accept="application/pdf"
               multiple
-              onChange={(e) => setPdfFiles(Array.from(e.target.files || []))}
-              className="block w-full text-sm text-muted"
+              onChange={(e) => setPdfFiles((prev) => [...prev, ...Array.from(e.target.files || [])])}
+              className="w-full text-xs text-muted"
             />
             {pdfFiles.length > 0 && (
-              <p className="text-xs text-ink">Đã chọn {pdfFiles.length} file: {pdfFiles.map((f) => f.name).join(', ')}</p>
+              <ul className="space-y-1.5">
+                {pdfFiles.map((f, idx) => (
+                  <li key={`${f.name}-${idx}`} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-canvas px-2.5 py-1.5 text-xs">
+                    <span className="truncate font-medium text-ink">
+                      {idx + 1}. {f.name}
+                    </span>
+                    <div className="flex shrink-0 gap-1">
+                      <button type="button" onClick={() => movePdfFile(idx, -1)} className="rounded p-1 hover:bg-surface">
+                        <ArrowUp className="h-3 w-3" />
+                      </button>
+                      <button type="button" onClick={() => movePdfFile(idx, 1)} className="rounded p-1 hover:bg-surface">
+                        <ArrowDown className="h-3 w-3" />
+                      </button>
+                      <button type="button" onClick={() => setPdfFiles((p) => p.filter((_, i) => i !== idx))} className="rounded p-1 text-danger hover:bg-surface">
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-            <Button onClick={handleMergePdfs} loading={pdfWorking}>
-              <Download className="h-4 w-4" /> Gộp & Tải file PDF
+            <Button onClick={mergePdfs} loading={pdfWorking} disabled={pdfFiles.length < 2} className="w-full">
+              Gộp {pdfFiles.length} PDF & Tải xuống
             </Button>
           </Card>
 
           <Card className="space-y-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-ink">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
               <FileText className="h-5 w-5 text-secondary" /> Tách trang PDF
-            </div>
-            <input
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => setSplitFile(e.target.files?.[0] || null)}
-              className="block w-full text-sm text-muted"
-            />
-            <Input
-              label="Khoảng trang muốn tách (ví dụ: 1-3)"
-              value={splitRange}
-              onChange={(e) => setSplitRange(e.target.value)}
-            />
-            <Button variant="secondary" onClick={handleSplitPdf} loading={pdfWorking}>
-              <Download className="h-4 w-4" /> Tách & Tải file PDF
+            </h2>
+            <input type="file" accept="application/pdf" onChange={(e) => setSplitFile(e.target.files?.[0] || null)} className="w-full text-xs text-muted" />
+            <Input label="Khoảng trang muốn tách" value={splitRange} onChange={(e) => setSplitRange(e.target.value)} placeholder="VD: 1-3, 5" />
+            <Button variant="secondary" onClick={splitPdf} loading={pdfWorking} disabled={!splitFile} className="w-full">
+              Tách trang & Tải xuống
+            </Button>
+          </Card>
+
+          <Card className="space-y-4">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+              <ShieldCheck className="h-5 w-5 text-emerald-600" /> Đóng dấu Watermark PDF
+            </h2>
+            <input type="file" accept="application/pdf" onChange={(e) => setWmFile(e.target.files?.[0] || null)} className="w-full text-xs text-muted" />
+            <Input label="Nội dung bản quyền đóng dấu mờ" value={wmText} onChange={(e) => setWmText(e.target.value)} />
+            <Button variant="primary" onClick={watermarkPdf} loading={pdfWorking} disabled={!wmFile} className="w-full">
+              Đóng dấu & Tải PDF bảo vệ
             </Button>
           </Card>
         </div>
       )}
 
-      {tab === 'gradebook' && (
-        <Card className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-bold text-ink">Nhập danh sách & Tính Bảng điểm Excel chuẩn Thông tư 22</h2>
-              <p className="text-xs text-muted">Công thức: (TX1 + TX2 + GK×2 + CK×3) / tổng hệ số → tự động xếp loại Tốt / Khá / Đạt / Chưa đạt.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:border-primary">
-                Nhập file Excel (.xlsx)
-                <input
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) handleImportGradeExcel(f);
-                  }}
-                />
-              </label>
-              <Button size="sm" onClick={exportGradebookExcel}>
-                <FileSpreadsheet className="h-4 w-4" /> Xuất Bảng điểm .xlsx
-              </Button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-canvas text-xs uppercase text-muted">
-                <tr>
-                  <th className="px-4 py-2.5">Họ và tên</th>
-                  <th className="px-4 py-2.5">TX1</th>
-                  <th className="px-4 py-2.5">TX2</th>
-                  <th className="px-4 py-2.5">Giữa kỳ (×2)</th>
-                  <th className="px-4 py-2.5">Cuối kỳ (×3)</th>
-                  <th className="px-4 py-2.5">Điểm TB</th>
-                  <th className="px-4 py-2.5">Xếp loại</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {grades.map((g, i) => (
-                  <tr key={i}>
-                    <td className="px-4 py-2.5 font-semibold text-ink">{g.fullName}</td>
-                    <td className="px-4 py-2.5">{g.tx1 ?? '—'}</td>
-                    <td className="px-4 py-2.5">{g.tx2 ?? '—'}</td>
-                    <td className="px-4 py-2.5">{g.gk ?? '—'}</td>
-                    <td className="px-4 py-2.5">{g.ck ?? '—'}</td>
-                    <td className="px-4 py-2.5 font-bold text-primary">{g.average}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge variant={g.rating === 'Tốt' ? 'success' : g.rating === 'Khá' ? 'primary' : 'accent'}>
-                        {g.rating}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {tab === 'certificates' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <Card className="space-y-4 lg:col-span-6">
-            <h2 className="font-display text-base font-bold text-ink">Danh sách học sinh (Họ tên, Lớp, Thành tích)</h2>
-            <textarea
-              rows={5}
-              value={mergeCsv}
-              onChange={(e) => setMergeCsv(e.target.value)}
-              className="w-full rounded-xl border border-border bg-canvas p-3 text-xs text-ink"
-            />
-            <h3 className="font-display text-sm font-bold text-ink">Mẫu Giấy khen / Mail Merge ({`{{ho_ten}}`}, {`{{lop}}`}, {`{{thanh_tich}}`})</h3>
-            <textarea
-              rows={4}
-              value={mergeTemplate}
-              onChange={(e) => setMergeTemplate(e.target.value)}
-              className="w-full rounded-xl border border-border bg-canvas p-3 text-xs text-ink"
-            />
-            <Button onClick={runBatchMerge}>
-              <Award className="h-4 w-4" /> Tạo giấy khen / trộn thư hàng loạt
-            </Button>
-          </Card>
-
-          <Card className="space-y-3 lg:col-span-6">
-            <h2 className="font-display text-base font-bold text-ink">Xem trước bản in ({mergedOutputs.length} bản)</h2>
-            {mergedOutputs.length === 0 ? (
-              <p className="text-sm text-muted">Nhấn nút tạo hàng loạt để xem trước từng giấy khen sẵn sàng in.</p>
-            ) : (
-              mergedOutputs.map((txt, idx) => (
-                <div key={idx} className="whitespace-pre-line rounded-xl border-2 border-amber-300 bg-amber-50/40 p-4 text-center text-sm font-semibold text-ink dark:border-amber-800 dark:bg-amber-950/20">
-                  {txt}
-                </div>
-              ))
-            )}
-          </Card>
-        </div>
-      )}
-
+      {/* TAB 3: FORMATTER */}
       {tab === 'normalize' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="space-y-4">
-            <h2 className="font-display text-base font-bold text-ink">Văn bản gốc cần chuẩn hóa</h2>
-            <textarea
-              rows={8}
-              value={rawDoc}
-              onChange={(e) => setRawDoc(e.target.value)}
-              className="w-full rounded-xl border border-border bg-canvas p-3 text-sm text-ink"
-            />
-            <Button onClick={runNormalize}>
-              <Sparkles className="h-4 w-4" /> Chuẩn hóa dấu câu & Tạo mục lục
-            </Button>
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+              <Sparkles className="h-5 w-5 text-primary" /> Chuẩn hóa văn bản & dấu câu tiếng Việt
+            </h2>
+            <textarea rows={10} value={rawDoc} onChange={(e) => setRawDoc(e.target.value)} className="w-full rounded-xl border border-border bg-surface p-3 text-sm text-ink" />
+            <Button onClick={runNormalize}>Chuẩn hóa & Tạo mục lục tự động</Button>
           </Card>
 
           <Card className="space-y-4">
-            <h2 className="font-display text-base font-bold text-ink">Văn bản sau chuẩn hóa</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-ink">Kết quả chuẩn hóa</h2>
+              {normalizedDoc && (
+                <Button size="sm" onClick={() => downloadWordDoc(`<pre style="font-family:'Times New Roman';white-space:pre-wrap">${normalizedDoc}</pre>`, 'EduSpace_VanBan_ChuanHoa.doc')}>
+                  <Download className="h-3.5 w-3.5" /> Xuất Word (.doc)
+                </Button>
+              )}
+            </div>
             {tocItems.length > 0 && (
               <div className="rounded-xl bg-canvas p-3 text-xs">
-                <p className="font-bold text-primary">Mục lục tự động:</p>
-                {tocItems.map((t) => (
-                  <p key={t.id} className="mt-0.5 text-ink">• {t.text}</p>
-                ))}
+                <p className="font-bold text-ink">Mục lục tự động:</p>
+                <ul className="mt-1 space-y-1 text-primary">
+                  {tocItems.map((t) => (
+                    <li key={t.id}>• {t.text}</li>
+                  ))}
+                </ul>
               </div>
             )}
-            <pre className="whitespace-pre-wrap rounded-xl border border-border bg-canvas p-3 text-sm text-ink">
-              {normalizedDoc || 'Kết quả chuẩn hóa sẽ hiển thị tại đây.'}
+            <pre className="min-h-[200px] whitespace-pre-wrap rounded-xl border border-border bg-canvas p-4 text-sm text-ink">
+              {normalizedDoc || 'Nhấn "Chuẩn hóa" để sửa lỗi thừa khoảng trắng, dấu câu tiếng Việt và sinh mục lục.'}
             </pre>
           </Card>
-        </div>
-      )}
-
-      {tab === 'catalog' && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ALL_19_DOC_TOOLS.map((tool) => (
-            <Card key={tool.name} className="flex items-center justify-between gap-3 p-4">
-              <span className="text-sm font-semibold text-ink">{tool.name}</span>
-              <Badge variant={tool.ready ? 'success' : 'accent'}>
-                {tool.ready ? 'Hoạt động' : 'Cần Worker LibreOffice/OCR'}
-              </Badge>
-            </Card>
-          ))}
         </div>
       )}
     </div>

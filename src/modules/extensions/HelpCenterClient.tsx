@@ -229,6 +229,34 @@ export function HelpCenterClient({
           )}
         </Card>
       </div>
+
+      {/* Legal Policies matching Footer anchor links */}
+      <section className="grid gap-4 border-t border-border pt-8 md:grid-cols-2">
+        <Card id="privacy" className="scroll-mt-20 space-y-1.5">
+          <h3 className="text-sm font-bold text-ink">Chính sách Bảo mật & Dữ liệu Học sinh</h3>
+          <p className="text-xs leading-relaxed text-muted">
+            Mật khẩu người dùng được băm bằng thuật toán scrypt kèm salt riêng; phiên đăng nhập lưu bằng cookie HTTP-only bảo mật. Dữ liệu học sinh được cô lập theo phân quyền máy chủ và chỉ hiển thị cho phụ huynh đã xác minh liên kết.
+          </p>
+        </Card>
+        <Card id="terms" className="scroll-mt-20 space-y-1.5">
+          <h3 className="text-sm font-bold text-ink">Điều khoản Sử dụng</h3>
+          <p className="text-xs leading-relaxed text-muted">
+            Người dùng và Content Creator cam kết tải lên nội dung giáo dục lành mạnh, có quyền sở hữu hợp pháp và không vi phạm bản quyền. Nội dung vi phạm sẽ được kiểm duyệt và gỡ bỏ theo quy trình minh bạch.
+          </p>
+        </Card>
+        <Card id="payment" className="scroll-mt-20 space-y-1.5">
+          <h3 className="text-sm font-bold text-ink">Chính sách Thanh toán</h3>
+          <p className="text-xs leading-relaxed text-muted">
+            Mọi giao dịch VietQR, nâng cấp gói thành viên và nạp AI Credit đều được xác minh phía máy chủ trong giao dịch ACID chống ghi nhận trùng lặp, tự động cấp quyền và gửi hóa đơn qua email.
+          </p>
+        </Card>
+        <Card id="refund" className="scroll-mt-20 space-y-1.5">
+          <h3 className="text-sm font-bold text-ink">Chính sách Hoàn tiền & Hỗ trợ</h3>
+          <p className="text-xs leading-relaxed text-muted">
+            Hỗ trợ hoàn tiền 100% trong vòng 7 ngày nếu xảy ra lỗi thanh toán trùng lặp hoặc sản phẩm số lỗi không thể tải xuống. Vui lòng gửi phiếu yêu cầu kèm mã đơn hàng ngay phía trên.
+          </p>
+        </Card>
+      </section>
     </div>
   );
 }

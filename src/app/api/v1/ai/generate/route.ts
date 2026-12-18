@@ -4,8 +4,10 @@ import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
 import { hasPermission } from '@/lib/auth/rbac';
 import { getAiToolBySlug } from '@/modules/ai/tools-registry';
-import { executeAiToolWithCredits } from '@/modules/ai/provider';
+import { executeAiToolWithCredits, AiProviderError } from '@/modules/ai/provider';
 import { checkRateLimit, fail, handleApiError, ok } from '@/lib/api-response';
+
+export const maxDuration = 60;
 
 const generateSchema = z.object({
   toolSlug: z.string().min(1),
@@ -33,7 +35,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser();
-    if (!user) return fail('UNAUTHORIZED', 'Vui lòng đăng nhập để sử dụng 25 công cụ AI.', 401);
+    if (!user) return fail('UNAUTHORIZED', 'Vui lòng đăng nhập để sử dụng AI Studio Giáo viên.', 401);
     if (!hasPermission(user.permissions, 'ai:use')) {
       return fail('FORBIDDEN', 'Vai trò hiện tại không có quyền sử dụng công cụ AI giáo viên.', 403);
     }
@@ -65,6 +67,9 @@ export async function POST(req: NextRequest) {
         'Số dư AI Credit không đủ. Vui lòng nâng cấp gói hoặc nạp thêm AI Credit tại Cửa hàng.',
         402
       );
+    }
+    if (err instanceof AiProviderError) {
+      return fail(err.rawCode, err.message, err.statusCode);
     }
     return handleApiError(err);
   }

@@ -26,33 +26,41 @@ interface HeaderUser {
 
 const MEGA_MENU_GROUPS = [
   {
-    title: 'AI hỗ trợ giáo viên (25 công cụ)',
-    desc: 'Giáo án, đề kiểm tra, phiếu học tập, slide, nhận xét học sinh',
+    title: 'AI Studio Giáo viên',
+    desc: 'Soạn giáo án CV 5512, đề thi CV 7991, nhận xét TT22 & Flashcard bằng Gemini AI',
     href: '/ai',
     icon: Sparkles,
     color: 'text-primary bg-indigo-50 dark:bg-indigo-950/60',
   },
   {
-    title: 'Xử lý tài liệu & Hành chính (19 công cụ)',
-    desc: 'Gộp/tách PDF-Word, trộn đề nhiều mã đề, giấy khen hàng loạt',
+    title: 'Trộn Đề & PDF Pro',
+    desc: 'Trộn nhiều mã đề chuẩn A4, xuất Word/Excel, gộp/tách, sắp trang & đóng dấu PDF',
     href: '/documents',
     icon: FileSpreadsheet,
     color: 'text-secondary bg-cyan-50 dark:bg-cyan-950/60',
   },
   {
-    title: 'Education Design Studio',
-    desc: 'Thiết kế Flashcard, Worksheet, Poster, Chứng nhận kéo-thả',
-    href: '/design',
-    icon: Palette,
-    color: 'text-accent bg-amber-50 dark:bg-amber-950/60',
-  },
-  {
-    title: 'Tiện ích lớp học (30 công cụ)',
-    desc: 'Vòng quay, chọn HS, chia nhóm, đồng hồ, đo độ ồn, QR điểm danh',
+    title: 'Classroom Screen Pro',
+    desc: '8 tiện ích trình chiếu lớp học: vòng quay không lặp, chia nhóm, đồng hồ, bảng trắng',
     href: '/classroom-screen',
     icon: Wrench,
     color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60',
   },
+  {
+    title: 'Education Design Studio',
+    desc: 'Thiết kế kéo-thả Flashcard, Phiếu bài tập, Poster & Giấy khen xuất PNG/PDF',
+    href: '/design',
+    icon: Palette,
+    color: 'text-accent bg-amber-50 dark:bg-amber-950/60',
+  },
+];
+
+const MEGA_MENU_QUICK_LINKS = [
+  { href: '/tools', label: 'Virtual Lab & QR' },
+  { href: '/steam', label: 'STEAM Hub' },
+  { href: '/creator', label: 'Creator' },
+  { href: '/community', label: 'Cộng đồng' },
+  { href: '/pricing', label: 'Bảng giá' },
 ];
 
 export function SiteHeader({ user }: { user?: HeaderUser | null }) {
@@ -60,14 +68,22 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navLinks = [
-    { href: '/', label: t.nav.home },
+  const primaryNavLinks = [
     { href: '/resources', label: t.nav.resources },
     { href: '/games', label: t.nav.games },
-    { href: '/steam', label: t.nav.steam },
     { href: '/courses', label: t.nav.courses },
     { href: '/shop', label: t.nav.shop },
     { href: '/blog', label: t.nav.blog },
+  ];
+
+  const mobileNavLinks = [
+    { href: '/ai', label: 'AI Studio Giáo viên' },
+    { href: '/documents', label: 'Trộn Đề & PDF Pro' },
+    { href: '/classroom-screen', label: 'Classroom Screen Pro' },
+    { href: '/design', label: 'Design Studio' },
+    { href: '/tools', label: 'Virtual Lab & Tiện ích' },
+    ...primaryNavLinks,
+    { href: '/steam', label: t.nav.steam },
     { href: '/pricing', label: t.nav.pricing },
   ];
 
@@ -87,12 +103,8 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
           </div>
         </Link>
 
-        {/* Desktop Nav + Mega Menu */}
-        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 xl:flex">
-          <Link href="/" className="rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-slate-100 dark:hover:bg-slate-800">
-            {t.nav.home}
-          </Link>
-
+        {/* Desktop Nav — 6 crisp top-level items */}
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 lg:flex">
           <div
             className="relative"
             onMouseEnter={() => setMegaOpen(true)}
@@ -102,14 +114,14 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
               type="button"
               aria-expanded={megaOpen}
               onClick={() => setMegaOpen((o) => !o)}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-ink hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {t.nav.tools}
               <ChevronDown className="h-3.5 w-3.5 text-muted" />
             </button>
 
             {megaOpen && (
-              <div className="absolute left-0 top-full w-[560px] pt-2">
+              <div className="absolute left-0 top-full w-[580px] pt-2">
                 <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-border bg-surface p-4 shadow-elevated">
                   {MEGA_MENU_GROUPS.map((g) => {
                     const Icon = g.icon;
@@ -124,16 +136,31 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
                           <Icon className="h-4 w-4" />
                         </span>
                         <div>
-                          <p className="text-sm font-semibold text-ink">{g.title}</p>
-                          <p className="mt-0.5 text-xs text-muted">{g.desc}</p>
+                          <p className="text-sm font-bold text-ink">{g.title}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-muted">{g.desc}</p>
                         </div>
                       </Link>
                     );
                   })}
-                  <div className="col-span-2 mt-1 flex items-center justify-between rounded-xl bg-canvas px-3.5 py-2.5 text-xs">
-                    <span className="text-muted">Khám phá toàn bộ 90+ công cụ giáo dục trên EduSpace</span>
-                    <Link href="/tools" onClick={() => setMegaOpen(false)} className="font-semibold text-primary hover:underline">
-                      Xem tất cả →
+                  <div className="col-span-2 mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-canvas px-3.5 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {MEGA_MENU_QUICK_LINKS.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMegaOpen(false)}
+                          className="font-semibold text-muted transition hover:text-primary"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                    <Link
+                      href="/tools"
+                      onClick={() => setMegaOpen(false)}
+                      className="font-bold text-primary hover:underline"
+                    >
+                      Tất cả →
                     </Link>
                   </div>
                 </div>
@@ -141,11 +168,11 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
             )}
           </div>
 
-          {navLinks.slice(1).map((item) => (
+          {primaryNavLinks.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {item.label}
             </Link>
@@ -207,7 +234,7 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
             type="button"
             aria-label="Mở menu di động"
             onClick={() => setMobileOpen(true)}
-            className="rounded-xl border border-border p-2 text-ink xl:hidden"
+            className="rounded-xl border border-border p-2 text-ink lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -216,11 +243,8 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
 
       {/* Mobile Drawer */}
       <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} title={branding.brandName}>
-        <div className="flex flex-col gap-1.5">
-          <Link href="/tools" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-canvas">
-            <Sparkles className="h-4 w-4 text-primary" /> {t.nav.tools}
-          </Link>
-          {navLinks.map((l) => (
+        <div className="flex flex-col gap-1">
+          {mobileNavLinks.map((l) => (
             <Link
               key={l.href}
               href={l.href}

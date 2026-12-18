@@ -140,9 +140,9 @@ export async function POST(req: NextRequest) {
 
     const vietQr = buildVietQrPaymentInfo(order.orderCode, order.totalVnd);
 
-    // In non-production dev environments ONLY, provide a signed sandbox webhook test payload
+    // In non-production environments ONLY, provide a signed sandbox webhook test payload
     let sandboxWebhookDemo: { payload: string; signature: string } | null = null;
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NEXT_PUBLIC_APP_ENV !== 'production' && process.env.VERCEL_ENV !== 'production') {
       const body = JSON.stringify({
         orderCode: order.orderCode,
         amountVnd: order.totalVnd,

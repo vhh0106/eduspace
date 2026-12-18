@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
+import { createR2SignedDownloadUrl, isR2Configured } from '@/lib/storage/r2';
 import { fail, handleApiError, ok } from '@/lib/api-response';
 
 export async function GET(
@@ -33,7 +34,13 @@ export async function GET(
     });
 
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const r2Configured = Boolean(process.env.R2_PUBLIC_URL && ent.product.fileKey);
+    const fileKey = ent.product.fileKey;
+    const signedUrl = fileKey && isR2Configured() ? await createR2SignedDownloadUrl(fileKey, 900) : null;
+    const fallbackPublicUrl =
+      !signedUrl && process.env.R2_PUBLIC_URL && fileKey
+        ? `${process.env.R2_PUBLIC_URL.replace(/\/$/, '')}/${fileKey}`
+        : null;
+    const downloadUrl = signedUrl || fallbackPublicUrl;
 
     return ok({
       productTitle: ent.product.title,
@@ -42,10 +49,8 @@ export async function GET(
       watermark: `Licensed to ${user.fullName} (${user.email}) — ${ent.licenseKey}`,
       downloadsRemaining: Math.max(0, ent.maxDownloads - updated.downloadCount),
       signedUrlExpiresAt: expiresAt,
-      storageMode: r2Configured ? 'CLOUDFLARE_R2' : 'SANDBOX_ADAPTER',
-      downloadUrl: r2Configured
-        ? `${process.env.R2_PUBLIC_URL}/${ent.product.fileKey}`
-        : null,
+      storageMode: downloadUrl ? 'CLOUDFLARE_R2' : 'SANDBOX_ADAPTER',
+      downloadUrl,
     });
   } catch (err) {
     return handleApiError(err);

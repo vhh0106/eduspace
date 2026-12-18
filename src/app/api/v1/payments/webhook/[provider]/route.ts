@@ -17,6 +17,7 @@ const webhookSchema = z.object({
 
 const ALLOWED_PROVIDERS = new Set([
   'VIETQR',
+  'SEPAY',
   'VNPAY',
   'MOMO',
   'ZALOPAY',
@@ -24,6 +25,14 @@ const ALLOWED_PROVIDERS = new Set([
   'STRIPE',
   'SANDBOX',
 ]);
+
+const sepayWebhookSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  transferType: z.string(),
+  transferAmount: z.number(),
+  content: z.string(),
+  referenceCode: z.string().optional(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -37,6 +46,35 @@ export async function POST(
     }
 
     const rawBody = await req.text();
+
+    // SePay VietQR auto-webhook mode: Authorization: Apikey <SEPAY_API_KEY>
+    if (providerKey === 'SEPAY') {
+      const expectedKey = process.env.SEPAY_API_KEY;
+      const authHeader = req.headers.get('authorization') || '';
+      if (!expectedKey || authHeader !== `Apikey ${expectedKey}`) {
+        return fail('INVALID_SIGNATURE', 'SePay API Key không hợp lệ.', 401);
+      }
+
+      const sp = sepayWebhookSchema.parse(JSON.parse(rawBody));
+      if (sp.transferType.toLowerCase() !== 'in') {
+        return ok({ ignored: true, reason: 'outbound_transfer' });
+      }
+      const match = sp.content.toUpperCase().match(/EDU\d{10}/);
+      if (!match) {
+        return ok({ ignored: true, reason: 'no_order_code_in_transfer_content' });
+      }
+
+      const result = await fulfillPaidOrder({
+        orderCode: match[0],
+        provider: PaymentProvider.VIETQR,
+        providerTxId: sp.referenceCode || `SEPAY-${sp.id}`,
+        amountVnd: Math.round(sp.transferAmount),
+        idempotencyKey: `sepay-${sp.id}`,
+        rawPayload: sp as unknown as Record<string, unknown>,
+      });
+      return ok(result);
+    }
+
     const signature = req.headers.get('x-eduspace-signature') || '';
     const secret = getWebhookSecret(providerKey);
 

@@ -6,6 +6,7 @@ import { hashPassword } from '@/lib/auth/password';
 import { createSession } from '@/lib/auth/session';
 import { resolveDefaultDashboard } from '@/lib/auth/rbac';
 import { checkRateLimit, fail, handleApiError, ok } from '@/lib/api-response';
+import { sendTransactionalEmail } from '@/lib/adapters';
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ tên phải có ít nhất 2 ký tự').max(100),
@@ -98,6 +99,13 @@ export async function POST(req: NextRequest) {
     });
 
     await createSession(createdUser.id, ip, req.headers.get('user-agent'));
+
+    const appUrl = (process.env.APP_URL || 'https://www.vhhedu.tech').replace(/\/$/, '');
+    await sendTransactionalEmail({
+      to: createdUser.email,
+      subject: 'Chào mừng bạn đến với EduSpace (vhhedu.tech)!',
+      html: `<h2>Xin chào ${createdUser.fullName},</h2><p>Cảm ơn bạn đã đăng ký tài khoản trên <strong>EduSpace</strong>. Gói Miễn phí cùng 20 AI Credit đầu tiên đã sẵn sàng.</p><p>Truy cập ngay: <a href="${appUrl}/dashboard">${appUrl}/dashboard</a></p>`,
+    }).catch(() => {});
 
     return ok(
       {

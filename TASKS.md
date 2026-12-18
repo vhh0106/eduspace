@@ -54,6 +54,16 @@
 - [x] Hệ thống Khóa học LMS (`/courses`, `/courses/[slug]`, `/api/v1/courses/[slug]`): Ghi danh miễn phí / xác minh quyền sở hữu trả phí (`entitlements`), trình học Video/Bài đọc/Quiz chấm điểm phía máy chủ, lưu vị trí đang học, tính tiến độ & cấp mã Chứng nhận hoàn thành (`EDU-CERT-XXXXXXXX`) in PDF
 - [x] Không gian Gamification An toàn Trẻ em (`/student`, `/api/v1/gamification/me`): Hệ thống XP nguyên tử không trùng lặp (`xp_events`), Cấp độ, Xu học tập, Chuỗi ngày học không tạo áp lực, Nhiệm vụ hằng ngày, Bộ sưu tập huy hiệu & Tùy chỉnh Avatar mở khóa theo cấp độ
 
-## Giai đoạn 10–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 10: Content Creator Marketplace (đăng bán 10 bước, hoa hồng, đối soát, rút tiền) & Cộng đồng giáo viên
-- [ ] GĐ 11: Các module mở rộng (Mobile App, Virtual Lab, AI Chat With PDF...)
+## Giai đoạn 10 — Content Creator Marketplace & Cộng đồng Giáo viên
+- [x] CSDL PostgreSQL (`20261218033044_phase10_marketplace_community`): `creator_profiles`, `creator_followers`, `creator_listings`, `creator_commissions`, `creator_payouts`, `community_topics`, `community_replies`, `community_topic_likes`
+- [x] Creator Studio (`/creator`, `/api/v1/creator/me`, `/api/v1/creator/listings`, `/api/v1/creator/payouts`): Đăng ký Creator (tự gán vai trò `CREATOR`), quy trình đăng bán 10 bước bắt buộc xác nhận bản quyền, hàng chờ kiểm duyệt Admin tự xuất bản thành sản phẩm thật trên `/shop`, tự động ghi nhận hoa hồng 80%/20% ngay trong ACID Billing Transaction (`src/modules/ecommerce/billing.ts`) và đối soát rút tiền chống rút vượt số dư
+- [x] Cửa hàng tác giả công khai (`/creators/[slug]`, `/api/v1/creators/[slug]/follow`) & Diễn đàn Cộng đồng Giáo viên (`/community`, `/api/v1/community`, `/api/v1/community/[id]`): 6 chuyên mục sư phạm, tìm kiếm, thảo luận, bình luận, thích nguyên tử & đánh dấu đã giải quyết
+
+## Giai đoạn 11 — Các Phân hệ Mở rộng (Virtual Lab, AI Chat With PDF, Certificates, QR & Help Center)
+- [x] CSDL PostgreSQL (`20261218035112_phase11_extensions`): `qr_links`, `issued_certificates`, `pdf_chat_sessions`, `support_tickets`
+- [x] Trung tâm Công cụ & Bộ mở rộng Tương tác (`/tools`):
+  - **Phòng Thí nghiệm Ảo (Virtual Lab)**: 3 mô phỏng Vật lý/Hóa học thời gian thực (Định luật Ohm `I = U/R` bóng đèn phát sáng, Con lắc đơn `T = 2π√(L/g)` trên Trái Đất/Mặt Trăng/Sao Hỏa, Thang đo pH & Quỳ tím 0–14)
+  - **AI Chat With PDF** (`/api/v1/ai/chat-pdf`): Nạp tài liệu, hỏi đáp bằng Gemini `gemini-2.5-flash` (hoặc Sandbox Adapter), trừ 1 AI Credit nguyên tử & lưu phiên hỏi đáp
+  - **Tạo & Xác thực Chứng nhận** (`/api/v1/certificates`): Cấp hàng loạt chứng nhận có mã xác thực `EDU-AWARD-XXXXXXXX`, xuất PDF khổ A4 ngang (`pdf-lib`) & tra cứu xác thực công khai
+  - **Trình tạo & Quản lý Mã QR** (`/api/v1/qr-codes`, `/q/[shortCode]`): Sinh mã QR PNG sắc nét, rút gọn link & tự động đếm lượt quét thực tế
+- [x] Trung tâm Trợ giúp & Hỗ trợ Khách hàng (`/help`, `/api/v1/support/tickets`): Tra cứu FAQ thông minh, gửi phiếu yêu cầu hỗ trợ lưu PostgreSQL & bảng phản hồi/giải quyết cho Quản trị viên

@@ -46,6 +46,8 @@ export default async function TeacherPage() {
         { href: '/games', label: '40 Trò chơi học tập' },
         { href: '/steam', label: 'STEAM Hub' },
         { href: '/courses', label: 'Khóa học LMS' },
+        { href: '/creator', label: 'Creator Studio' },
+        { href: '/community', label: 'Cộng đồng Giáo viên' },
       ],
     },
     {

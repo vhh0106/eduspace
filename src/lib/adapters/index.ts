@@ -52,6 +52,16 @@ export function getExternalIntegrationsStatus(): IntegrationStatus[] {
           : 'SANDBOX_ADAPTER',
       requiredEnv: ['VIETQR_ACCOUNT_NO', 'VNPAY_TMN_CODE', 'MOMO_PARTNER_CODE', 'STRIPE_SECRET_KEY'],
     },
+    {
+      key: 'google_oauth',
+      label: 'Đăng nhập Google (Google OAuth 2.0)',
+      configured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+      mode:
+        process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+          ? 'LIVE'
+          : 'SANDBOX_ADAPTER',
+      requiredEnv: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
+    },
   ];
 }
 

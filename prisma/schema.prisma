@@ -166,6 +166,17 @@ model User {
   gamification         StudentGamification?
   xpEvents             XpEvent[]
   userBadges           UserBadge[]
+  creatorProfile       CreatorProfile?
+  followingCreators    CreatorFollower[]
+  moderatedListings    CreatorListing[]       @relation("ListingModerator")
+  processedPayouts     CreatorPayout[]        @relation("PayoutProcessor")
+  communityTopics      CommunityTopic[]
+  communityReplies     CommunityReply[]
+  communityLikes       CommunityTopicLike[]
+  qrLinks              QrLink[]
+  issuedCertificates   IssuedCertificate[]
+  pdfChatSessions      PdfChatSession[]
+  supportTickets       SupportTicket[]
 
   @@index([status])
   @@index([createdAt])
@@ -704,10 +715,11 @@ model Product {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
-  cartItems    CartItem[]
-  orderItems   OrderItem[]
-  entitlements Entitlement[]
-  reviews      ProductReview[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  entitlements   Entitlement[]
+  reviews        ProductReview[]
+  creatorListing CreatorListing?
 
   @@index([productType, isFeatured])
   @@map("products")
@@ -1386,4 +1398,244 @@ model UserBadge {
 
   @@unique([userId, badgeCode])
   @@map("user_badges")
+}
+
+// ============================================================
+// 13. PHASE 10 — CONTENT CREATOR MARKETPLACE & TEACHER COMMUNITY
+// ============================================================
+
+model CreatorProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  slug               String   @unique
+  displayName        String
+  bio                String?
+  bannerUrl          String?
+  bankName           String?
+  bankAccountNo      String?
+  bankAccountName    String?
+  platformFeePercent Int      @default(20) // 20% platform fee, 80% creator net
+  isVerified         Boolean  @default(false)
+  followersCount     Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  followers   CreatorFollower[]
+  listings    CreatorListing[]
+  commissions CreatorCommission[]
+  payouts     CreatorPayout[]
+
+  @@map("creator_profiles")
+}
+
+model CreatorFollower {
+  id        String   @id @default(cuid())
+  creatorId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  creator CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, userId])
+  @@index([userId])
+  @@map("creator_followers")
+}
+
+model CreatorListing {
+  id                 String    @id @default(cuid())
+  creatorId          String
+  productId          String?   @unique
+  slug               String    @unique
+  title              String
+  summary            String
+  description        String?
+  categoryName       String    @default("Học liệu số")
+  fileUrl            String?
+  previewUrl         String?
+  priceVnd           Int       @default(0)
+  ownershipConfirmed Boolean   @default(false)
+  licenseTerms       String    @default("Sử dụng cá nhân & giảng dạy trên lớp")
+  status             String    @default("PENDING_REVIEW") // "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED"
+  moderatorNote      String?
+  moderatedById      String?
+  moderatedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  creator     CreatorProfile      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  product     Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
+  moderatedBy User?               @relation("ListingModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+  commissions CreatorCommission[]
+
+  @@index([creatorId, status])
+  @@index([status, createdAt])
+  @@map("creator_listings")
+}
+
+model CreatorCommission {
+  id                 String   @id @default(cuid())
+  creatorId          String
+  listingId          String?
+  orderId            String?
+  orderItemId        String?  @unique
+  grossVnd           Int
+  platformFeePercent Int
+  platformFeeVnd     Int
+  creatorNetVnd      Int
+  status             String   @default("EARNED") // "EARNED" | "REVERSED"
+  createdAt          DateTime @default(now())
+
+  creator CreatorProfile  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  listing CreatorListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, status])
+  @@map("creator_commissions")
+}
+
+model CreatorPayout {
+  id               String    @id @default(cuid())
+  creatorId        String
+  amountVnd        Int
+  bankSnapshotJson Json
+  status           String    @default("PENDING") // "PENDING" | "APPROVED" | "PAID" | "REJECTED"
+  adminNote        String?
+  processedById    String?
+  processedAt      DateTime?
+  requestedAt      DateTime  @default(now())
+
+  creator     CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  processedBy User?          @relation("PayoutProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+
+  @@index([creatorId, status])
+  @@index([status, requestedAt])
+  @@map("creator_payouts")
+}
+
+model CommunityTopic {
+  id           String   @id @default(cuid())
+  authorId     String
+  slug         String   @unique
+  category     String   @default("Phương pháp dạy học")
+  title        String
+  content      String
+  tags         String[] @default([])
+  likesCount   Int      @default(0)
+  repliesCount Int      @default(0)
+  viewsCount   Int      @default(0)
+  isPinned     Boolean  @default(false)
+  isSolved     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  author  User                 @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  replies CommunityReply[]
+  likes   CommunityTopicLike[]
+
+  @@index([category, createdAt])
+  @@index([isPinned, createdAt])
+  @@map("community_topics")
+}
+
+model CommunityReply {
+  id         String   @id @default(cuid())
+  topicId    String
+  authorId   String
+  content    String
+  isAccepted Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  topic  CommunityTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  author User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([topicId, createdAt])
+  @@map("community_replies")
+}
+
+model CommunityTopicLike {
+  id        String   @id @default(cuid())
+  topicId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  topic CommunityTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([topicId, userId])
+  @@map("community_topic_likes")
+}
+
+// ============================================================
+// 14. PHASE 11 — EXTENSION MODULES (QR, CERTIFICATES, PDF CHAT, HELP CENTER)
+// ============================================================
+
+model QrLink {
+  id        String   @id @default(cuid())
+  ownerId   String
+  shortCode String   @unique
+  title     String
+  targetUrl String
+  category  String   @default("Lớp học")
+  scanCount Int      @default(0)
+  createdAt DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@map("qr_links")
+}
+
+model IssuedCertificate {
+  id            String   @id @default(cuid())
+  issuerId      String
+  verifyCode    String   @unique
+  recipientName String
+  title         String
+  achievement   String
+  schoolName    String
+  signatory     String
+  issuedDate    String
+  createdAt     DateTime @default(now())
+
+  issuer User @relation(fields: [issuerId], references: [id], onDelete: Cascade)
+
+  @@index([issuerId, createdAt])
+  @@map("issued_certificates")
+}
+
+model PdfChatSession {
+  id           String   @id @default(cuid())
+  userId       String
+  documentName String
+  documentText String
+  messagesJson Json     @default("[]") // [{ role: 'user'|'assistant', text: string, createdAt: string }]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@map("pdf_chat_sessions")
+}
+
+model SupportTicket {
+  id         String    @id @default(cuid())
+  userId     String?
+  email      String
+  fullName   String
+  category   String    @default("Hỗ trợ kỹ thuật")
+  subject    String
+  message    String
+  status     String    @default("OPEN") // "OPEN" | "IN_PROGRESS" | "RESOLVED"
+  adminReply String?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("support_tickets")
 }

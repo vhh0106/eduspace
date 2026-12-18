@@ -2,6 +2,25 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [1.0.0] - 2026-12-18
+
+### Added
+- **Giai đoạn 11 — Các Phân hệ Mở rộng (`/tools`, `/q/[shortCode]`, `/help`)**: Migration `20261218035112_phase11_extensions` bổ sung `qr_links`, `issued_certificates`, `pdf_chat_sessions`, `support_tickets`.
+- **Phòng Thí nghiệm Ảo (Virtual Lab)**: 3 mô phỏng khoa học tương tác trực tiếp (Định luật Ohm `I = U/R` với bóng đèn phát sáng động, Con lắc đơn `T = 2π√(L/g)` trên Trái Đất/Mặt Trăng/Sao Hỏa, và Thang đo pH 0–14).
+- **AI Chat With PDF (`/api/v1/ai/chat-pdf`)**: Hỏi đáp trực tiếp trên nội dung tài liệu bằng Gemini `gemini-2.5-flash` (hoặc Sandbox Adapter), trừ 1 AI Credit nguyên tử và lưu phiên hội thoại trong PostgreSQL.
+- **Certificate Builder & Verifier (`/api/v1/certificates`)**: Cấp hàng loạt chứng nhận có mã xác thực `EDU-AWARD-XXXXXXXX`, xuất PDF khổ A4 ngang (`pdf-lib`) và tra cứu xác thực công khai.
+- **QR Generator & Scan Tracker (`/api/v1/qr-codes`, `/q/[shortCode]`)**: Sinh mã QR PNG bằng thư viện `qrcode`, rút gọn liên kết và tự động đếm lượt quét thực tế.
+- **Help Center & Support Tickets (`/help`, `/api/v1/support/tickets`)**: Tra cứu FAQ, gửi phiếu yêu cầu hỗ trợ lưu PostgreSQL và xử lý/phản hồi cho Quản trị viên.
+- Bộ test `src/tests/phase11-extensions.test.ts` (tổng **33/33 tests đạt**, **90 routes build thành công** — hoàn tất 11/11 giai đoạn).
+
+## [0.10.0] - 2026-12-18
+
+### Added
+- **Kiến trúc 2 Môi trường Dev & Production**: Tách biệt hoàn toàn nhánh `dev` (`https://dev.vhhedu.tech` + Neon DB `dev` + `X-Robots-Tag: noindex` + Banner Dev) và `main` (`https://www.vhhedu.tech` + Neon DB `production` + Gemini `LIVE`), bổ sung GitHub Actions CI (`.github/workflows/ci.yml`) và `docs/ENVIRONMENTS.md`.
+- **Giai đoạn 10 — Content Creator Marketplace (`/creator`, `/creators/[slug]`)**: Migration `20261218033044_phase10_marketplace_community` bổ sung `creator_profiles`, `creator_followers`, `creator_listings`, `creator_commissions`, `creator_payouts`; quy trình đăng bán 10 bước bắt buộc xác nhận bản quyền, phê duyệt Admin tự xuất bản lên `/shop`, ghi nhận hoa hồng 80%/20% nguyên tử ngay trong `fulfillOrderPayment`, và rút tiền đối soát ACID chống rút vượt số dư.
+- **Cộng đồng Giáo viên (`/community`)**: Bảng `community_topics`, `community_replies`, `community_topic_likes`; 6 chuyên mục sư phạm, tìm kiếm, bình luận, thích nguyên tử & đánh dấu đã giải quyết.
+- Bộ test `src/tests/phase10-marketplace-community.test.ts` (tổng 31/31 tests đạt, 83 routes build thành công).
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

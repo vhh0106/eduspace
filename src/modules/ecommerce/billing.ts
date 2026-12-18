@@ -201,6 +201,32 @@ export async function fulfillPaidOrder(params: {
         });
       }
 
+      // 1b. Creator Marketplace Commission (idempotent per orderItemId)
+      const creatorListing = await tx.creatorListing.findUnique({
+        where: { productId: product.id },
+        include: { creator: true },
+      });
+      if (creatorListing && item.lineTotalVnd > 0) {
+        const feePercent = creatorListing.creator.platformFeePercent;
+        const platformFeeVnd = Math.round((item.lineTotalVnd * feePercent) / 100);
+        const creatorNetVnd = item.lineTotalVnd - platformFeeVnd;
+        await tx.creatorCommission.upsert({
+          where: { orderItemId: item.id },
+          update: {},
+          create: {
+            creatorId: creatorListing.creatorId,
+            listingId: creatorListing.id,
+            orderId: order.id,
+            orderItemId: item.id,
+            grossVnd: item.lineTotalVnd,
+            platformFeePercent: feePercent,
+            platformFeeVnd,
+            creatorNetVnd,
+            status: 'EARNED',
+          },
+        });
+      }
+
       // 2. Plan Upgrade -> Activate Subscription
       if (product.productType === 'PLAN' && product.planTierGrant) {
         const plan = await tx.plan.findUnique({ where: { tier: product.planTierGrant } });

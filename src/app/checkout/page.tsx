@@ -2,7 +2,7 @@ import React from 'react';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
-import { getEffectivePrice } from '@/modules/ecommerce/billing';
+import { getEffectiveUnitPrice } from '@/modules/ecommerce/billing';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { CheckoutClient } from '@/modules/ecommerce/CheckoutClient';
@@ -24,7 +24,7 @@ export default async function CheckoutPage() {
   });
 
   const initialItems = (cart?.items ?? []).map((it) => {
-    const unit = getEffectivePrice(it.product);
+    const unit = getEffectiveUnitPrice(it.product, it.quantity);
     return {
       id: it.id,
       productId: it.productId,

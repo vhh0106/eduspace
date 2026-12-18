@@ -213,8 +213,9 @@ ${context?.subject ? `- **Môn học:** ${context.subject}\n` : ''}${context?.gr
 }
 
 /**
- * Atomically verifies balance >= cost, deducts AI credits, writes ledger entry,
- * and saves the AI generation record inside a single PostgreSQL transaction.
+ * Executes an AI tool completely FREE (Credit system disabled).
+ * Still enforces EduSpace Zero-Cost Guardrails (global daily/monthly Gemini cap)
+ * and persists the AiGeneration record in PostgreSQL.
  */
 export async function executeAiToolWithCredits(params: {
   userId: string;
@@ -224,66 +225,37 @@ export async function executeAiToolWithCredits(params: {
   gradeLevel?: string;
   idempotencyKey: string;
 }) {
-  const wallet = await db.creditWallet.findUnique({ where: { userId: params.userId } });
-  const currentBalance = wallet?.balance ?? 0;
-  if (currentBalance < params.tool.creditCost) {
-    throw new Error('INSUFFICIENT_CREDITS');
-  }
-
   const aiResult = await runAiProvider(params.tool, params.prompt, {
     subject: params.subject,
     gradeLevel: params.gradeLevel,
   });
 
-  return db.$transaction(async (tx) => {
-    const lockedWallet = await tx.creditWallet.findUnique({ where: { userId: params.userId } });
-    if (!lockedWallet || lockedWallet.balance < params.tool.creditCost) {
-      throw new Error('INSUFFICIENT_CREDITS');
-    }
-
-    const updatedWallet = await tx.creditWallet.update({
-      where: { id: lockedWallet.id },
-      data: { balance: { decrement: params.tool.creditCost } },
-    });
-
-    await tx.creditTransaction.create({
-      data: {
-        walletId: lockedWallet.id,
-        type: 'CONSUME',
-        amount: -params.tool.creditCost,
-        balanceAfter: updatedWallet.balance,
-        reason: `Sử dụng ${params.tool.name} (${aiResult.provider})`,
-        idempotencyKey: params.idempotencyKey,
+  const generation = await db.aiGeneration.create({
+    data: {
+      userId: params.userId,
+      toolSlug: params.tool.slug,
+      provider: aiResult.provider,
+      model: aiResult.model,
+      promptInput: {
+        prompt: params.prompt,
+        subject: params.subject ?? null,
+        gradeLevel: params.gradeLevel ?? null,
       },
-    });
-
-    const generation = await tx.aiGeneration.create({
-      data: {
-        userId: params.userId,
-        toolSlug: params.tool.slug,
-        provider: aiResult.provider,
-        model: aiResult.model,
-        promptInput: {
-          prompt: params.prompt,
-          subject: params.subject ?? null,
-          gradeLevel: params.gradeLevel ?? null,
-        },
-        outputText: aiResult.outputText,
-        creditsCharged: params.tool.creditCost,
-      },
-    });
-
-    return {
-      generation,
-      remainingCredits: updatedWallet.balance,
-    };
+      outputText: aiResult.outputText,
+      creditsCharged: 0,
+    },
   });
+
+  return {
+    generation,
+    remainingCredits: 0,
+  };
 }
 
 /**
- * Executes a rich custom systemInstruction + prompt (used by Exam Studio CV 7991,
+ * Executes a rich custom systemInstruction + prompt (Exam Studio CV 7991,
  * Lesson Plan 4-Circulars, PowerPoint Slide JSON, and Professional Teacher Docs)
- * while enforcing EduSpace's Zero-Cost Guardrails and atomic AI Credit deduction.
+ * completely FREE (Credit system disabled) while enforcing EduSpace Zero-Cost Guardrails.
  */
 export async function executeCustomPromptWithCredits(params: {
   userId: string;
@@ -295,12 +267,6 @@ export async function executeCustomPromptWithCredits(params: {
   responseMimeType?: string;
   idempotencyKey: string;
 }) {
-  const wallet = await db.creditWallet.findUnique({ where: { userId: params.userId } });
-  const currentBalance = wallet?.balance ?? 0;
-  if (currentBalance < params.creditCost) {
-    throw new Error('INSUFFICIENT_CREDITS');
-  }
-
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   let aiResult: AiExecutionResult;
 
@@ -401,43 +367,20 @@ export async function executeCustomPromptWithCredits(params: {
     };
   }
 
-  return db.$transaction(async (tx) => {
-    const lockedWallet = await tx.creditWallet.findUnique({ where: { userId: params.userId } });
-    if (!lockedWallet || lockedWallet.balance < params.creditCost) {
-      throw new Error('INSUFFICIENT_CREDITS');
-    }
-
-    const updatedWallet = await tx.creditWallet.update({
-      where: { id: lockedWallet.id },
-      data: { balance: { decrement: params.creditCost } },
-    });
-
-    await tx.creditTransaction.create({
-      data: {
-        walletId: lockedWallet.id,
-        type: 'CONSUME',
-        amount: -params.creditCost,
-        balanceAfter: updatedWallet.balance,
-        reason: `Sử dụng ${params.toolLabel} (${aiResult.provider})`,
-        idempotencyKey: params.idempotencyKey,
-      },
-    });
-
-    const generation = await tx.aiGeneration.create({
-      data: {
-        userId: params.userId,
-        toolSlug: params.toolSlug,
-        provider: aiResult.provider,
-        model: aiResult.model,
-        promptInput: { label: params.toolLabel },
-        outputText: aiResult.outputText,
-        creditsCharged: params.creditCost,
-      },
-    });
-
-    return {
-      generation,
-      remainingCredits: updatedWallet.balance,
-    };
+  const generation = await db.aiGeneration.create({
+    data: {
+      userId: params.userId,
+      toolSlug: params.toolSlug,
+      provider: aiResult.provider,
+      model: aiResult.model,
+      promptInput: { label: params.toolLabel },
+      outputText: aiResult.outputText,
+      creditsCharged: 0,
+    },
   });
+
+  return {
+    generation,
+    remainingCredits: 0,
+  };
 }

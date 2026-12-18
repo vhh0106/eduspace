@@ -122,7 +122,7 @@ export function ExamStudioClient({
 }) {
   const { toast } = useApp();
   const router = useRouter();
-  const [credits, setCredits] = useState(initialCredits);
+  void initialCredits;
   const [activeTab, setActiveTab] = useState<MainTab>('exam');
 
   // =========================================================================
@@ -287,9 +287,6 @@ export function ExamStudioClient({
     const json = await res.json();
     if (!json.success) {
       throw new Error(json.error?.message || 'Không thể kết nối AI Studio lúc này.');
-    }
-    if (typeof json.data?.remainingCredits === 'number') {
-      setCredits(json.data.remainingCredits);
     }
     return json.data;
   };
@@ -762,16 +759,20 @@ export function ExamStudioClient({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isLoggedIn ? (
-              <div className="flex items-center gap-2 rounded-2xl border border-border bg-white/90 px-4 py-2 text-sm shadow-xs dark:bg-slate-800">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <span className="text-muted">AI Credit:</span>
-                <span className="font-bold text-ink">{credits.toLocaleString('vi-VN')}</span>
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-2 text-sm font-bold text-emerald-700 shadow-xs dark:border-emerald-900/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <Sparkles className="h-4 w-4" />
+                <span>Miễn phí 100% · Không trừ Credit</span>
               </div>
             ) : (
               <Link href="/login">
-                <Button size="sm">Đăng nhập để dùng AI</Button>
+                <Button size="sm">Đăng nhập miễn phí</Button>
               </Link>
             )}
+            <Link href="/shop">
+              <Button size="sm" variant="outline">
+                Mua Tài khoản AI giá sỉ →
+              </Button>
+            </Link>
             <Link href="/documents">
               <Button size="sm" variant="outline">
                 <Shuffle className="h-4 w-4" /> Trộn Mã Đề
@@ -823,7 +824,7 @@ export function ExamStudioClient({
               <FileText className="h-5 w-5 text-primary" /> Cấu hình Đề Kiểm Tra CV 7991
             </h2>
             <p className="mb-4 text-xs text-muted">
-              Tự động sinh đủ 5 phần: Đề kiểm tra, Đáp án, Hướng dẫn chấm, Ma trận &amp; Bản đặc tả chuẩn BGD&amp;ĐT (2 AI Credit).
+              Tự động sinh đủ 5 phần: Đề kiểm tra, Đáp án, Hướng dẫn chấm, Ma trận &amp; Bản đặc tả chuẩn BGD&amp;ĐT (Miễn phí).
             </p>
             <form onSubmit={handleGenerateExam} className="space-y-4">
               <div className="grid grid-cols-3 gap-2.5">
@@ -1177,7 +1178,7 @@ export function ExamStudioClient({
               <BookOpen className="h-5 w-5 text-primary" /> Soạn KHBD CV 5512 / CV 2345
             </h2>
             <p className="mb-4 text-xs text-muted">
-              Tích hợp đúng mã chỉ báo của 4 Thông tư Bộ GD&amp;ĐT (2 AI Credit). Bật công tắc nào, AI chỉ chèn chuẩn công tắc đó.
+              Tích hợp đúng mã chỉ báo của 4 Thông tư Bộ GD&amp;ĐT (Miễn phí). Bật công tắc nào, AI chỉ chèn chuẩn công tắc đó.
             </p>
             <form onSubmit={handleGenerateLessonPlan} className="space-y-4">
               <div className="grid grid-cols-3 gap-2.5">
@@ -1524,7 +1525,7 @@ export function ExamStudioClient({
             </h2>
             <p className="mb-4 text-xs text-muted">
               AI thiết kế bộ slide 16:9 chuyên nghiệp (Bìa, Mục tiêu, Khởi động, Khám phá, Quiz 2×2, Vận dụng + Ghi chú
-              diễn giả) và xuất file <code>.pptx</code> thật (2 AI Credit).
+              diễn giả) và xuất file <code>.pptx</code> thật (Miễn phí).
             </p>
             <div className="space-y-3.5">
               <div>
@@ -1737,7 +1738,7 @@ export function ExamStudioClient({
           {analyticsSub === 'comments' ? (
             <div className="grid gap-6 lg:grid-cols-12">
               <Card className="lg:col-span-5">
-                <h2 className="mb-1 text-lg font-bold text-ink">Nhận xét Học bạ Hàng loạt (1 AI Credit)</h2>
+                <h2 className="mb-1 text-lg font-bold text-ink">Nhận xét Học bạ Hàng loạt (Miễn phí)</h2>
                 <p className="mb-4 text-xs text-muted">
                   Nhập danh sách học sinh theo dạng <code>STT | Họ tên | Mức đạt | Ghi chú</code>. AI viết từng lời nhận
                   xét tự nhiên, khích lệ, không trùng lặp, xuất thẳng file Excel nạp VNEDU/SMAS.
@@ -1866,7 +1867,7 @@ export function ExamStudioClient({
                     className="w-full rounded-xl border border-border bg-surface p-2.5 font-mono text-xs text-ink focus:border-primary focus:outline-none"
                   />
                   <Button onClick={() => void handleGenerateGradeAnalysis()} loading={gaLoading} className="w-full" size="lg">
-                    <Sparkles className="h-4 w-4" /> AI Phân tích &amp; Lập Kế hoạch Phụ đạo 4 tuần (1 Credit)
+                    <Sparkles className="h-4 w-4" /> AI Phân tích &amp; Lập Kế hoạch Phụ đạo 4 tuần (Miễn phí)
                   </Button>
                 </div>
               </Card>

@@ -11,44 +11,56 @@ export default async function OrdersPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
 
-  const [orders, entitlements, wallet] = await Promise.all([
+  const [orders, deliveredAccounts, entitlements] = await Promise.all([
     db.order.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
-      take: 30,
+      take: 40,
       include: { items: true },
+    }),
+    db.accountStock.findMany({
+      where: { buyerId: user.id, status: 'SOLD' },
+      orderBy: { deliveredAt: 'desc' },
+      take: 100,
+      include: {
+        product: { select: { title: true, durationLabel: true, warrantyLabel: true } },
+        order: { select: { orderCode: true } },
+      },
     }),
     db.entitlement.findMany({
       where: { userId: user.id, revokedAt: null },
       orderBy: { grantedAt: 'desc' },
       include: { product: { select: { title: true } } },
     }),
-    db.creditWallet.findUnique({
-      where: { userId: user.id },
-      include: { transactions: { orderBy: { createdAt: 'desc' }, take: 30 } },
-    }),
   ]);
 
   return (
     <WorkspaceShell
       user={user}
-      title="Đơn hàng, Thư viện Số & Gói Thành viên"
-      subtitle="Quản lý hóa đơn, giấy phép tải học liệu và sổ cái AI Credit"
+      title="Tài khoản AI đã mua & Lịch sử Đơn hàng"
+      subtitle="Nhận thông tin tài khoản bàn giao tự động 24/7, tra cứu bảo hành và theo dõi đơn nâng cấp chính chủ"
       groups={[
         {
-          label: 'Thương mại & Gói cước',
+          label: 'Cửa hàng AI & MMO',
           items: [
-            { href: '/orders', label: 'Đơn hàng & Thư viện đã mua' },
-            { href: '/shop', label: 'Cửa hàng EduSpace' },
+            { href: '/orders', label: 'Tài khoản đã mua & Đơn hàng' },
+            { href: '/shop', label: 'Bảng giá Tài khoản AI' },
             { href: '/checkout', label: 'Giỏ hàng & Thanh toán' },
-            { href: '/dashboard', label: 'Quay lại Dashboard' },
+            { href: '/exam-studio', label: 'Studio Đề 7991 (Miễn phí)' },
           ],
         },
       ]}
     >
       <OrdersClient
-        planNameVi={user.planNameVi}
-        creditBalance={user.creditBalance}
+        deliveredAccounts={deliveredAccounts.map((a) => ({
+          id: a.id,
+          orderCode: a.order?.orderCode || '—',
+          productTitle: a.product.title,
+          durationLabel: a.product.durationLabel || 'Theo gói',
+          warrantyLabel: a.product.warrantyLabel || 'Bảo hành Full',
+          credential: a.credential,
+          deliveredAt: (a.deliveredAt || a.createdAt).toLocaleString('vi-VN'),
+        }))}
         initialEntitlements={entitlements.map((e) => ({
           id: e.id,
           productTitle: e.product.title,
@@ -63,16 +75,9 @@ export default async function OrdersPage() {
           orderCode: o.orderCode,
           totalVnd: o.totalVnd,
           status: o.status,
+          note: o.note,
           itemsSummary: o.items.map((i) => `${i.productTitle} (x${i.quantity})`).join(', '),
           createdAt: o.createdAt.toLocaleString('vi-VN'),
-        }))}
-        creditTxs={(wallet?.transactions ?? []).map((t) => ({
-          id: t.id,
-          type: t.type,
-          amount: t.amount,
-          balanceAfter: t.balanceAfter,
-          reason: t.reason,
-          createdAt: t.createdAt.toLocaleString('vi-VN'),
         }))}
       />
     </WorkspaceShell>

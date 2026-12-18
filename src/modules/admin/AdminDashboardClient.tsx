@@ -9,6 +9,7 @@ import type { IntegrationStatus } from '@/lib/adapters';
 import { Badge, Button, Card, DataTable, Input, Modal, Select, Tabs } from '@/components/ui/primitives';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { ZeroCostGuardPanel } from '@/modules/admin/ZeroCostGuardPanel';
+import { MmoStockModal } from '@/modules/admin/MmoStockModal';
 import { formatNumber, formatVnd } from '@/lib/utils';
 import {
   Activity,
@@ -123,9 +124,9 @@ const EMPTY_PRODUCT_FORM = {
   title: '',
   summary: '',
   description: '',
-  productType: 'DIGITAL' as 'DIGITAL' | 'BUNDLE' | 'CREDIT_PACK' | 'PLAN',
-  categoryName: 'Học liệu số',
-  priceVnd: 99000,
+  productType: 'AI_ACCOUNT' as string,
+  categoryName: 'ChatGPT',
+  priceVnd: 90000,
   salePriceVnd: 0,
   creditGrant: 0,
   planTierGrant: '',
@@ -207,6 +208,7 @@ export function AdminDashboardClient({
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [stockModalProduct, setStockModalProduct] = useState<{ id: string; title: string } | null>(null);
 
   // Orders & Payments state
   const [orders, setOrders] = useState(initialOrders);
@@ -789,7 +791,10 @@ export function AdminDashboardClient({
                 key: 'actions',
                 header: 'Thao tác',
                 render: (p) => (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button size="sm" variant="primary" onClick={() => setStockModalProduct({ id: p.id, title: p.title })}>
+                      Kho Account
+                    </Button>
                     <Button size="sm" variant="outline" onClick={() => openEditProduct(p)}>
                       <Edit3 className="h-3.5 w-3.5" /> Sửa
                     </Button>
@@ -800,6 +805,12 @@ export function AdminDashboardClient({
                 ),
               },
             ]}
+          />
+
+          <MmoStockModal
+            product={stockModalProduct}
+            onClose={() => setStockModalProduct(null)}
+            onStockChanged={() => router.refresh()}
           />
 
           <Modal
@@ -813,7 +824,7 @@ export function AdminDashboardClient({
                 required
                 value={productForm.title}
                 onChange={(e) => setProductForm({ ...productForm, title: e.target.value })}
-                placeholder="VD: Bộ 100 Giáo án Toán 7 Kết nối tri thức (Word)"
+                placeholder="VD: ChatGPT Plus Chính chủ (1 tháng)"
               />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Select
@@ -822,14 +833,16 @@ export function AdminDashboardClient({
                   onChange={(e) =>
                     setProductForm({
                       ...productForm,
-                      productType: e.target.value as 'DIGITAL' | 'BUNDLE' | 'CREDIT_PACK' | 'PLAN',
+                      productType: e.target.value as typeof productForm.productType,
                     })
                   }
                   options={[
+                    { value: 'AI_ACCOUNT', label: 'Tài khoản AI (ChatGPT, Gemini, Veo3...)' },
+                    { value: 'DESIGN_TOOL', label: 'Thiết kế & Video (CapCut, Adobe...)' },
+                    { value: 'STUDY_ACCOUNT', label: 'Học tập (Coursera, Quizlet...)' },
+                    { value: 'VPN_ENTERTAINMENT', label: 'VPN, Bảo mật & Giải trí' },
                     { value: 'DIGITAL', label: 'Sản phẩm số (File tải xuống)' },
-                    { value: 'BUNDLE', label: 'Combo học liệu' },
-                    { value: 'CREDIT_PACK', label: 'Gói nạp AI Credit' },
-                    { value: 'PLAN', label: 'Gói thành viên (Basic/Pro)' },
+                    { value: 'BUNDLE', label: 'Combo sản phẩm' },
                   ]}
                 />
                 <Input

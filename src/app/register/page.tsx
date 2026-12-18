@@ -35,7 +35,7 @@ export default function RegisterPage() {
       }
       toast({
         title: 'Tạo tài khoản thành công!',
-        description: 'Bạn được tặng ngay 20 AI Credit gói Miễn phí.',
+        description: 'Toàn bộ công cụ Giáo dục & AI đã mở khóa miễn phí 100%.',
         variant: 'success',
       });
       router.push(json.data.redirectTo || '/dashboard');
@@ -55,7 +55,7 @@ export default function RegisterPage() {
             <BrandLogo size="lg" />
           </Link>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">Đăng ký tài khoản miễn phí</h1>
-          <p className="mt-1 text-sm text-muted">Nhận ngay 20 AI Credit và 500 MB lưu trữ học liệu</p>
+          <p className="mt-1 text-sm text-muted">Dùng miễn phí 100% công cụ giảng dạy &amp; mua tài khoản AI giá sỉ 24/7</p>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">

@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/lib/auth/session';
 import {
   buildVietQrPaymentInfo,
   calculateCouponDiscount,
-  getEffectivePrice,
+  getEffectiveUnitPrice,
   getWebhookSecret,
   signWebhookPayload,
 } from '@/modules/ecommerce/billing';
@@ -18,6 +18,7 @@ const createOrderSchema = z.object({
     .default('VIETQR'),
   couponCode: z.string().trim().max(40).optional().nullable(),
   directProductSlug: z.string().trim().max(120).optional().nullable(),
+  quantity: z.coerce.number().int().min(1).max(100).default(1),
   note: z.string().trim().max(300).optional().nullable(),
 });
 
@@ -26,7 +27,7 @@ export async function GET() {
     const user = await getCurrentUser();
     if (!user) return fail('UNAUTHORIZED', 'Vui lòng đăng nhập.', 401);
 
-    const [orders, entitlements] = await Promise.all([
+    const [orders, entitlements, deliveredAccounts] = await Promise.all([
       db.order.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: 'desc' },
@@ -34,6 +35,7 @@ export async function GET() {
         include: {
           items: true,
           payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+          accountStocks: { select: { id: true, credential: true, deliveredAt: true, product: { select: { title: true, warrantyLabel: true } } } },
         },
       }),
       db.entitlement.findMany({
@@ -41,9 +43,15 @@ export async function GET() {
         orderBy: { grantedAt: 'desc' },
         include: { product: { select: { title: true, slug: true, fileVersion: true } } },
       }),
+      db.accountStock.findMany({
+        where: { buyerId: user.id, status: 'SOLD' },
+        orderBy: { deliveredAt: 'desc' },
+        take: 100,
+        include: { product: { select: { title: true, durationLabel: true, warrantyLabel: true } }, order: { select: { orderCode: true } } },
+      }),
     ]);
 
-    return ok({ orders, entitlements });
+    return ok({ orders, entitlements, deliveredAccounts });
   } catch (err) {
     return handleApiError(err);
   }
@@ -61,7 +69,8 @@ export async function POST(req: NextRequest) {
     if (input.directProductSlug) {
       const p = await db.product.findUnique({ where: { slug: input.directProductSlug } });
       if (!p) return fail('NOT_FOUND', 'Sản phẩm không tồn tại.', 404);
-      lineItems = [{ productId: p.id, title: p.title, unitPriceVnd: getEffectivePrice(p), quantity: 1 }];
+      const qty = input.quantity || 1;
+      lineItems = [{ productId: p.id, title: p.title, unitPriceVnd: getEffectiveUnitPrice(p, qty), quantity: qty }];
     } else {
       const cart = await db.cart.findUnique({
         where: { userId: user.id },
@@ -73,7 +82,7 @@ export async function POST(req: NextRequest) {
       lineItems = cart.items.map((it) => ({
         productId: it.productId,
         title: it.product.title,
-        unitPriceVnd: getEffectivePrice(it.product),
+        unitPriceVnd: getEffectiveUnitPrice(it.product, it.quantity),
         quantity: it.quantity,
       }));
     }

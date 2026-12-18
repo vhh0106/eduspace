@@ -22,8 +22,15 @@ const productCreateSchema = z.object({
   slug: z.string().trim().max(90).optional(),
   summary: z.string().trim().min(5, 'Mô tả ngắn tối thiểu 5 ký tự').max(400),
   description: z.string().trim().max(8000).optional().nullable(),
-  productType: z.enum(['DIGITAL', 'BUNDLE', 'CREDIT_PACK', 'PLAN']).default('DIGITAL'),
-  categoryName: z.string().trim().min(2).max(80).default('Học liệu số'),
+  productType: z
+    .enum(['AI_ACCOUNT', 'DESIGN_TOOL', 'STUDY_ACCOUNT', 'VPN_ENTERTAINMENT', 'DIGITAL', 'BUNDLE', 'CREDIT_PACK', 'PLAN'])
+    .default('AI_ACCOUNT'),
+  categoryName: z.string().trim().min(2).max(80).default('Tài khoản AI'),
+  deliveryMode: z.enum(['AUTO_STOCK', 'UPGRADE_OWNER', 'DIGITAL_FILE']).default('AUTO_STOCK'),
+  durationLabel: z.string().trim().max(60).optional().nullable(),
+  warrantyLabel: z.string().trim().max(80).optional().nullable(),
+  bulkMinQty: z.coerce.number().int().min(2).max(1000).optional().nullable(),
+  bulkPriceVnd: z.coerce.number().int().min(0).max(500_000_000).optional().nullable(),
   priceVnd: z.coerce.number().int().min(0).max(500_000_000),
   salePriceVnd: z.coerce.number().int().min(0).max(500_000_000).optional().nullable(),
   creditGrant: z.coerce.number().int().min(0).max(1_000_000).default(0),
@@ -55,7 +62,7 @@ export async function GET() {
 
     const products = await db.product.findMany({
       orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
+      take: 150,
     });
     return ok(products);
   } catch (err) {
@@ -80,6 +87,11 @@ export async function POST(req: NextRequest) {
         description: input.description || null,
         productType: input.productType,
         categoryName: input.categoryName,
+        deliveryMode: input.deliveryMode,
+        durationLabel: input.durationLabel || null,
+        warrantyLabel: input.warrantyLabel || null,
+        bulkMinQty: input.bulkMinQty || null,
+        bulkPriceVnd: input.bulkPriceVnd && input.bulkPriceVnd > 0 ? input.bulkPriceVnd : null,
         priceVnd: input.priceVnd,
         salePriceVnd: input.salePriceVnd && input.salePriceVnd > 0 ? input.salePriceVnd : null,
         creditGrant: input.creditGrant,
@@ -125,6 +137,13 @@ export async function PATCH(req: NextRequest) {
         ...(fields.description !== undefined ? { description: fields.description } : {}),
         ...(fields.productType !== undefined ? { productType: fields.productType } : {}),
         ...(fields.categoryName !== undefined ? { categoryName: fields.categoryName } : {}),
+        ...(fields.deliveryMode !== undefined ? { deliveryMode: fields.deliveryMode } : {}),
+        ...(fields.durationLabel !== undefined ? { durationLabel: fields.durationLabel || null } : {}),
+        ...(fields.warrantyLabel !== undefined ? { warrantyLabel: fields.warrantyLabel || null } : {}),
+        ...(fields.bulkMinQty !== undefined ? { bulkMinQty: fields.bulkMinQty || null } : {}),
+        ...(fields.bulkPriceVnd !== undefined
+          ? { bulkPriceVnd: fields.bulkPriceVnd && fields.bulkPriceVnd > 0 ? fields.bulkPriceVnd : null }
+          : {}),
         ...(fields.priceVnd !== undefined ? { priceVnd: fields.priceVnd } : {}),
         ...(fields.salePriceVnd !== undefined
           ? { salePriceVnd: fields.salePriceVnd && fields.salePriceVnd > 0 ? fields.salePriceVnd : null }

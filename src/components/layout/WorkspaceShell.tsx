@@ -109,9 +109,9 @@ export function WorkspaceShell({
       <div className="border-t border-border p-3">
         <div className="mb-2.5 rounded-xl bg-canvas p-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-ink">{user.planNameVi}</span>
-            <Badge variant="primary">
-              <Sparkles className="h-3 w-3" /> {user.creditBalance} AI
+            <span className="font-semibold text-ink">Toàn bộ công cụ</span>
+            <Badge variant="success">
+              <Sparkles className="h-3 w-3" /> Miễn phí 100%
             </Badge>
           </div>
           <p className="mt-1 truncate text-xs text-muted">{user.email}</p>

@@ -41,7 +41,7 @@ export default async function TeacherClassesPage() {
           items: [
             { href: '/teacher', label: 'Tổng quan Dashboard' },
             { href: '/teacher/classes', label: 'Quản lý Lớp học' },
-            { href: '/exam-studio', label: 'Studio Đề 7991 & AI', badge: `${user.creditBalance} AI` },
+            { href: '/exam-studio', label: 'Studio Đề 7991 & AI', badge: 'Free' },
             { href: '/documents', label: 'Trộn Đề & PDF Pro' },
             { href: '/classroom-screen', label: 'Classroom Screen Pro' },
           ],

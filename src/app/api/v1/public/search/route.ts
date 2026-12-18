@@ -3,12 +3,14 @@ import { db } from '@/lib/db';
 import { handleApiError, ok } from '@/lib/api-response';
 
 const STATIC_TOOLS_CATALOG = [
-  { slug: 'ai-lesson-plan', title: 'AI Studio — Soạn giáo án CV 5512', href: '/ai?tool=lesson-plan', category: 'AI Studio' },
-  { slug: 'ai-exam-generator', title: 'AI Studio — Tạo đề kiểm tra CV 7991', href: '/ai?tool=exam', category: 'AI Studio' },
+  { slug: 'exam-studio-7991', title: 'Studio Đề Kiểm Tra CV 7991 (5 phần + 12 tiêu chí)', href: '/exam-studio', category: 'Khảo thí BGD&ĐT' },
+  { slug: 'lesson-plan-4-circulars', title: 'Soạn Giáo án CV 5512/2345 (Tích hợp 4 Thông tư NLS/ATM/AI/GDQP)', href: '/exam-studio', category: 'Khảo thí BGD&ĐT' },
+  { slug: 'slides-pptx-studio', title: 'Thiết kế & Xuất Slide PowerPoint (.pptx) thật', href: '/exam-studio', category: 'Khảo thí BGD&ĐT' },
+  { slug: 'batch-comments-excel', title: 'Nhận xét Học bạ TT27/TT22 Excel & Phân tích Phổ điểm', href: '/exam-studio', category: 'Hồ sơ giáo viên' },
+  { slug: 'ai-lesson-plan', title: 'AI Studio — Soạn giáo án nhanh', href: '/ai?tool=lesson-plan', category: 'AI Studio' },
   { slug: 'ai-worksheet', title: 'AI Studio — Tạo phiếu bài tập phân hóa', href: '/ai?tool=worksheet', category: 'AI Studio' },
   { slug: 'ai-flashcard', title: 'AI Studio — Tạo thẻ Flashcard', href: '/ai?tab=flashcards', category: 'AI Studio' },
   { slug: 'classroom-wheel', title: 'Classroom Screen — Vòng quay & Gọi tên', href: '/classroom-screen', category: 'Lớp học' },
-  { slug: 'classroom-timer', title: 'Classroom Screen — Đồng hồ & Pomodoro', href: '/classroom-screen', category: 'Lớp học' },
   { slug: 'pdf-merge', title: 'Trộn Đề Pro & Gộp/Tách/Watermark PDF', href: '/documents', category: 'Khảo thí & PDF' },
   { slug: 'design-studio', title: 'Education Design Studio', href: '/design', category: 'Thiết kế' },
   { slug: 'virtual-lab', title: 'Phòng Thí nghiệm Ảo & AI Chat PDF', href: '/tools', category: 'Công cụ mở rộng' },

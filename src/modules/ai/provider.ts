@@ -279,3 +279,165 @@ export async function executeAiToolWithCredits(params: {
     };
   });
 }
+
+/**
+ * Executes a rich custom systemInstruction + prompt (used by Exam Studio CV 7991,
+ * Lesson Plan 4-Circulars, PowerPoint Slide JSON, and Professional Teacher Docs)
+ * while enforcing EduSpace's Zero-Cost Guardrails and atomic AI Credit deduction.
+ */
+export async function executeCustomPromptWithCredits(params: {
+  userId: string;
+  toolSlug: string;
+  toolLabel: string;
+  creditCost: number;
+  prompt: string;
+  systemInstruction: string;
+  responseMimeType?: string;
+  idempotencyKey: string;
+}) {
+  const wallet = await db.creditWallet.findUnique({ where: { userId: params.userId } });
+  const currentBalance = wallet?.balance ?? 0;
+  if (currentBalance < params.creditCost) {
+    throw new Error('INSUFFICIENT_CREDITS');
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  let aiResult: AiExecutionResult;
+
+  if (apiKey) {
+    const { checkAndConsumeAiQuota } = await import('@/lib/quota-guard');
+    const aiQuota = await checkAndConsumeAiQuota();
+    if (!aiQuota.allowed) {
+      throw new AiProviderError(
+        aiQuota.reason || 'Hệ thống đã đạt giới hạn bảo vệ chi phí 0đ cho AI hôm nay.',
+        429,
+        'ZERO_COST_AI_CAP'
+      );
+    }
+
+    const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+    const attemptedErrors: string[] = [];
+    const modelsToTry: string[] = cachedDiscoveredModel
+      ? [cachedDiscoveredModel, ...GEMINI_CANDIDATE_MODELS.filter((m) => m !== cachedDiscoveredModel)]
+      : [...GEMINI_CANDIDATE_MODELS];
+
+    const callModel = async (model: string): Promise<AiExecutionResult | null> => {
+      const config: Record<string, unknown> = {
+        systemInstruction: params.systemInstruction,
+      };
+      if (params.responseMimeType) {
+        config.responseMimeType = params.responseMimeType;
+      }
+      const response = await ai.models.generateContent({
+        model,
+        contents: params.prompt,
+        config,
+      });
+      const text = response.text?.trim();
+      if (!text) return null;
+      return { provider: 'GEMINI', model, outputText: text };
+    };
+
+    let found: AiExecutionResult | null = null;
+    for (const model of modelsToTry) {
+      try {
+        const res = await callModel(model);
+        if (res) {
+          found = res;
+          break;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        attemptedErrors.push(`${model}: ${msg.slice(0, 140)}`);
+        const lower = msg.toLowerCase();
+        if (
+          lower.includes('api_key_invalid') ||
+          lower.includes('api key not valid') ||
+          lower.includes('api key expired') ||
+          lower.includes('403')
+        ) {
+          break;
+        }
+      }
+    }
+
+    if (!found && attemptedErrors.length > 0 && attemptedErrors.every((e) => e.includes('404'))) {
+      const discovered = await discoverAvailableGeminiModel(apiKey);
+      if (discovered && !modelsToTry.includes(discovered)) {
+        try {
+          found = await callModel(discovered);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          attemptedErrors.push(`${discovered}: ${msg.slice(0, 140)}`);
+        }
+      }
+    }
+
+    if (!found) {
+      throw classifyGeminiError(attemptedErrors.length ? attemptedErrors : ['Gemini returned empty response']);
+    }
+    aiResult = found;
+  } else {
+    aiResult = {
+      provider: 'SANDBOX',
+      model: 'sandbox-adapter-v1',
+      outputText:
+        params.responseMimeType === 'application/json'
+          ? JSON.stringify({
+              lessonTitle: params.toolLabel,
+              subject: 'Tổng hợp',
+              grade: 'Lớp 6',
+              slides: [
+                {
+                  type: 'cover',
+                  title: params.toolLabel,
+                  subtitle: 'Chế độ Sandbox (Chưa cấu hình GEMINI_API_KEY)',
+                  meta: 'EduSpace Studio',
+                },
+              ],
+              comments: [],
+            })
+          : `[CHẾ ĐỘ SANDBOX — Chưa cấu hình GEMINI_API_KEY]\n\n# ${params.toolLabel}\n\nVui lòng cấu hình biến môi trường \`GEMINI_API_KEY\` để kích hoạt AI thật.`,
+    };
+  }
+
+  return db.$transaction(async (tx) => {
+    const lockedWallet = await tx.creditWallet.findUnique({ where: { userId: params.userId } });
+    if (!lockedWallet || lockedWallet.balance < params.creditCost) {
+      throw new Error('INSUFFICIENT_CREDITS');
+    }
+
+    const updatedWallet = await tx.creditWallet.update({
+      where: { id: lockedWallet.id },
+      data: { balance: { decrement: params.creditCost } },
+    });
+
+    await tx.creditTransaction.create({
+      data: {
+        walletId: lockedWallet.id,
+        type: 'CONSUME',
+        amount: -params.creditCost,
+        balanceAfter: updatedWallet.balance,
+        reason: `Sử dụng ${params.toolLabel} (${aiResult.provider})`,
+        idempotencyKey: params.idempotencyKey,
+      },
+    });
+
+    const generation = await tx.aiGeneration.create({
+      data: {
+        userId: params.userId,
+        toolSlug: params.toolSlug,
+        provider: aiResult.provider,
+        model: aiResult.model,
+        promptInput: { label: params.toolLabel },
+        outputText: aiResult.outputText,
+        creditsCharged: params.creditCost,
+      },
+    });
+
+    return {
+      generation,
+      remainingCredits: updatedWallet.balance,
+    };
+  });
+}

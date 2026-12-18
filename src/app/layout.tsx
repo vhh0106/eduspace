@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Be_Vietnam_Pro, Inter, Nunito } from 'next/font/google';
 import './globals.css';
+import 'katex/dist/katex.min.css';
 import { getBranding } from '@/lib/branding';
 import { getAppEnv, isProductionEnv } from '@/lib/env';
 import { AppProviders } from '@/components/providers/AppProviders';

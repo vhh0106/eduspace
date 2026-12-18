@@ -1,29 +1,31 @@
 # EduSpace — Trạng Thái Phát Triển (`DEVELOPMENT_STATUS.md`)
 
 > **Cập nhật lần cuối**: 2026-12-18  
-> **Phiên bản hiện tại**: **`v2.0.0` (Tinh gọn & Nâng tầm công cụ cốt lõi)** trên nhánh `dev` (`https://dev.vhhedu.tech`) · Production đang chạy **`v1.0.0`** tại `https://www.vhhedu.tech`  
-> **Môi trường**: Production (`www.vhhedu.tech` + Neon `production`) · Dev (`dev.vhhedu.tech` + Neon `dev`, Vercel Auth bật)  
+> **Phiên bản hiện tại**: **`v2.2.0` (Studio Đề 7991 · Giáo án 4 Thông tư · PowerPoint `.pptx` · Zero-Cost Guard)** trên cả **`main`** (`https://www.vhhedu.tech`) và **`dev`** (`https://dev.vhhedu.tech`)  
+> **Môi trường**: Production (`www.vhhedu.tech` + Neon `production`) · Dev (`dev.vhhedu.tech` + Neon `dev`)  
 > **Repository**: `https://github.com/vhh0106/eduspace`
 
 ## 1. Đã hoàn thành & kiểm thử
-- **Toàn bộ 11/11 Giai đoạn Roadmap + Bản nâng cấp v2.0.0**:
-  - **AI Studio Giáo viên (`/ai`)**: 8 Studio AI chuyên sâu chạy Gemini API thật, Markdown đẹp, xuất Word chuẩn, liên thông 1-click sang Trộn mã đề.
-  - **Trộn Đề & PDF Pro (`/documents`)**: Trộn nhiều mã đề chuẩn A4, xuất Word + đáp án Excel, gộp/tách/sắp trang/đóng dấu Watermark PDF (`pdf-lib`).
-  - **Classroom Screen Pro (`/classroom-screen`)**: 8 tiện ích trình chiếu tối ưu máy chiếu, tự lưu danh sách lớp & điểm tổ trên trình duyệt.
-  - **Game Arena (`/games`, `/join`, `/play/[pin]`)**: 4 chế độ chơi chủ lực có âm thanh Web Audio, đếm giờ Speed Quiz & phòng thi đấu PIN 6 số.
-  - **Hệ sinh thái đầy đủ**: Landing Page CMS, Auth & 10-Role RBAC + Google OAuth, Blog CMS + SEO, E-commerce + VietQR/SePay Webhook + Entitlements, Kho học liệu, Education Design Studio, Quản lý lớp học & Cổng Phụ huynh xác minh, STEAM Hub 8 bước EDP, LMS Khóa học & Chứng nhận, Gamification an toàn trẻ em, Creator Marketplace (80/20 ACID), Cộng đồng Giáo viên, Virtual Lab, AI Chat With PDF, QR Tracker và Trung tâm Trợ giúp (`/help`).
-- **Kiểm định v2.0.0**: `tsc --noEmit` (0 lỗi), `next lint` (0 lỗi), `vitest run` (**33/33 tests đạt**), `next build` (**94 routes thành công**).
+- **Studio Khảo thí CV 7991 & Hồ sơ Chuyên môn (`/exam-studio`)** — tích hợp trọn bộ từ `vhh0106/TaoDeKiemTra`:
+  - Đề kiểm tra CV 7991 (5 phần: Đề, Đáp án, HDC, Ma trận, Đặc tả + Kiểm định 12 tiêu chí + tải `.docx` tham chiếu + KaTeX + xuất Word Cambria Math + đẩy 1-click sang Trộn Mã Đề).
+  - Giáo án CV 5512/2345 tích hợp 4 Thông tư BGD&ĐT (NLS TT 02/2025, ATM CV 6206, AI QĐ 2422, GDQP&AN TT 08/2024).
+  - Thiết kế & Xuất file PowerPoint thật (`.pptx`) phía máy chủ (`/api/v1/ai/export-pptx`) với 4 bảng màu.
+  - Nhận xét học bạ TT27/TT22 hàng loạt (xuất Excel `.xlsx` nạp VNEDU/SMAS) & Phân tích phổ điểm + Kế hoạch phụ đạo 4 tuần.
+  - Nâng cấp giáo án Word `.docx` cũ (`mammoth`), Kế hoạch dạy học PL1/PL3, SKKN và Kịch bản Sinh hoạt lớp / Họp phụ huynh.
+- **Toàn bộ 11/11 Giai đoạn Roadmap + Bảo vệ Chi phí 0đ (`/admin?tab=cost-guard`)**:
+  - AI Studio (`/ai`), Trộn Đề & PDF Pro (`/documents`), Classroom Screen Pro với Vòng quay SVG hiển thị tên (`/classroom-screen`), Game Arena (`/games`), Admin E-commerce/Orders/Coupons/Email/API Diagnostics (`/admin`), Zero-Cost Data Guard + Vercel Daily Cron (`/api/v1/cron/cleanup`), Landing Page Interactive Playground & Hero WebP.
+- **Kiểm định v2.2.0**: `tsc --noEmit` (0 lỗi), `next lint` (0 lỗi), `vitest run` (**44/44 tests đạt**, 13/13 file), `next build` (62/62 routes thành công).
 
 ## 2. Dịch vụ thương mại bên ngoài trên Production (`www.vhhedu.tech`)
 | Dịch vụ | Trạng thái Production | Chi tiết cấu hình |
 |---|---|---|
 | PostgreSQL (`DATABASE_URL`) | **LIVE** | Neon Singapore tách riêng nhánh `production` và `dev` |
-| Gemini AI (`GEMINI_API_KEY`) | **LIVE** | `gemini-2.5-flash` chạy thật cho 8 AI Studio & AI Chat PDF |
-| Cloudflare R2 (`R2_*`) | **LIVE** | Bucket `eduspace-media`, CDN `https://cdn.vhhedu.tech`, Signed URL 15 phút |
-| Resend Email (`RESEND_API_KEY`) | **LIVE** | Tên miền `vhhedu.tech` đã xác thực DKIM/SPF/DMARC (`no-reply@vhhedu.tech`) |
+| Gemini AI (`GEMINI_API_KEY`) | **LIVE** | `v1beta` (`gemini-2.5-flash` + auto-fallback + trần bảo vệ 200 req/ngày) |
+| Cloudflare R2 (`R2_*`) | **LIVE** | Bucket `eduspace-media`, CDN `https://cdn.vhhedu.tech`, trần bảo vệ 8 GB / 10 MB/file |
+| Resend Email (`RESEND_API_KEY`) | **LIVE** | Tên miền `vhhedu.tech` đã xác thực DKIM/SPF/DMARC (trần 90 email/ngày) |
 | Thanh toán VietQR + SePay | **LIVE** | MB Bank `610162` (`VU HOANG HIEP`) + Webhook SePay tự động kích hoạt đơn hàng |
 | Google OAuth 2.0 | **LIVE** | Đăng nhập 1 chạm Google tại `/login` & `/register` |
+| Vercel Cron (`CRON_SECRET`) | **LIVE** | Dọn dữ liệu rác hàng ngày lúc `02:00 UTC` (`/api/v1/cron/cleanup`) |
 
-## 3. Công việc tiếp theo
-1. Người dùng trải nghiệm và kiểm tra bản nâng cấp **`v2.0.0`** trên môi trường thử nghiệm **`https://dev.vhhedu.tech`**.
-2. Khi xác nhận hài lòng, gộp nhánh **`dev → main`** để phát hành **`v2.0.0`** lên Production **`https://www.vhhedu.tech`**.
+## 3. Trạng thái triển khai
+- Cả nhánh **`dev`** (`https://dev.vhhedu.tech/exam-studio`) và nhánh **`main`** (`https://www.vhhedu.tech/exam-studio`) đều đã đồng bộ **`v2.2.0`**.

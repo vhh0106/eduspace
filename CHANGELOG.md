@@ -2,6 +2,18 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [2.2.0] - 2026-12-18
+
+### Added — Tích hợp trọn bộ công cụ từ `vhh0106/TaoDeKiemTra` vào `/exam-studio`
+- **Studio Khảo thí CV 7991 & Hồ sơ Chuyên môn (`/exam-studio`, `/api/v1/ai/studio`, `/api/v1/ai/export-pptx`)**:
+  1. **Tạo Đề Kiểm Tra Chuẩn CV 7991 (5 phần + Kiểm định 12 tiêu chí)**: Tự động sinh trọn bộ Đề kiểm tra, Đáp án, Hướng dẫn chấm, Ma trận và Bản đặc tả; hỗ trợ 4 dạng câu hỏi CV 7991 + 4 mức nhận thức + tải file `.docx`/`.txt` tham chiếu (`mammoth`); hiển thị công thức Toán KaTeX; xuất Word `.doc` có bảng & công thức Cambria Math; liên thông 1-click sang Trộn Nhiều Mã Đề (`/documents`).
+  2. **Soạn Giáo án CV 5512 / CV 2345 Tích hợp 4 Thông tư Bộ GD&ĐT**: Công tắc chọn chuẩn mã Năng lực số (`TT 02/2025` & `CV 3456`), An toàn mạng (`CV 6206` ATM1–ATM8), Giáo dục AI (`QĐ 2422` & `CV 5588`), Lồng ghép GDQP&AN (`TT 08/2024`); xuất Word `.doc` & nút 1-click tạo Slide PowerPoint.
+  3. **Thiết kế & Xuất Slide PowerPoint Thật (`.pptx`)**: AI sinh JSON slide (Bìa, Mục tiêu, Khởi động, Khám phá, Quiz 2×2, Vận dụng + Speaker Notes), xem trước 16:9 với 4 bảng màu (`mint`, `ocean`, `purple`, `amber`) và xuất file `.pptx` thật phía máy chủ bằng `pptxgenjs` (`/api/v1/ai/export-pptx`).
+  4. **Nhận xét Học bạ Hàng loạt (Excel VNEDU/SMAS) & Phân tích Phổ điểm**: Viết nhận xét cá nhân hóa chuẩn TT27/TT22 không lặp mẫu (tối đa 60 HS/lượt) xuất `.xlsx`; tính tức thì ĐTB, Trung vị, Độ lệch chuẩn, biểu đồ cột phổ điểm và AI lập kế hoạch phụ đạo 4 tuần.
+  5. **Hồ sơ Chuyên môn & Nâng cấp Giáo án Word (`.docx`)**: Đọc giáo án/đề cũ `.docx` bằng `mammoth` để nâng cấp chèn mã Thông tư mới; lập Kế hoạch dạy học PL1/PL3, Sáng kiến kinh nghiệm (SKKN 3 chế độ) và Kịch bản Sinh hoạt lớp / Họp phụ huynh.
+- **Nâng cấp hiển thị Toán học & Word Export**: Tích hợp `katex/dist/katex.min.css` toàn hệ thống và nâng cấp `MarkdownView` + `markdownToWordHtml` hỗ trợ inline/display LaTeX và Cambria Math.
+- **Tích hợp điều hướng & Kiểm thử**: Đưa `/exam-studio` lên Mega Menu (`SiteHeader`), Footer, Teacher Dashboard, AI Studio CTA và Global Search; bổ sung 8 kiểm thử mới trong `src/tests/eduai-studio.test.ts` (**44/44 tests đạt**, `next build` thành công 100%).
+
 ## [2.0.0] - 2026-12-18
 
 ### Changed & Improved — Tinh gọn sản phẩm & Nâng tầm công cụ cốt lõi

@@ -69,11 +69,24 @@ export async function sendTransactionalEmail(params: {
   to: string;
   subject: string;
   html: string;
+  priority?: 'transactional' | 'broadcast';
 }): Promise<{ delivered: boolean; mode: 'LIVE' | 'SANDBOX_ADAPTER'; messageId?: string; error?: string }> {
   if (!process.env.RESEND_API_KEY) {
     console.info(`[Email Sandbox Adapter] To=${params.to} | Subject=${params.subject}`);
     return { delivered: true, mode: 'SANDBOX_ADAPTER' };
   }
+
+  // Zero-Cost Hard Guardrail: never exceed Resend 100/day or 3,000/month Free Tier
+  const { checkAndConsumeEmailQuota } = await import('@/lib/quota-guard');
+  const quota = await checkAndConsumeEmailQuota({ priority: params.priority ?? 'transactional' });
+  if (!quota.allowed) {
+    return {
+      delivered: false,
+      mode: 'LIVE',
+      error: quota.reason || 'Đã đạt trần bảo vệ 0đ của Resend Email.',
+    };
+  }
+
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {

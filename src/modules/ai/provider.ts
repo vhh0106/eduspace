@@ -117,6 +117,17 @@ export async function runAiProvider(
     .join('\n');
 
   if (apiKey) {
+    // Zero-Cost Hard Guardrail: prevent runaway Gemini billing by capping global daily/monthly requests
+    const { checkAndConsumeAiQuota } = await import('@/lib/quota-guard');
+    const aiQuota = await checkAndConsumeAiQuota();
+    if (!aiQuota.allowed) {
+      throw new AiProviderError(
+        aiQuota.reason || 'Hệ thống đã đạt giới hạn bảo vệ chi phí 0đ cho AI hôm nay.',
+        429,
+        'ZERO_COST_AI_CAP'
+      );
+    }
+
     // Explicitly use v1beta so systemInstruction and all current Flash/Pro models work consistently
     const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
     const attemptedErrors: string[] = [];

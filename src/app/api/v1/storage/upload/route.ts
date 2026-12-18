@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
 import { isR2Configured, uploadObjectToR2 } from '@/lib/storage/r2';
+import { checkR2UploadQuota, recordR2UploadBytes } from '@/lib/quota-guard';
 import { fail, handleApiError, ok } from '@/lib/api-response';
 
 const ALLOWED_MIMES = new Set([
@@ -17,8 +18,6 @@ const ALLOWED_MIMES = new Set([
   'application/x-zip-compressed',
   'text/plain',
 ]);
-
-const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,11 +39,17 @@ export async function POST(req: NextRequest) {
     if (!(file instanceof File)) {
       return fail('BAD_REQUEST', 'Không tìm thấy tệp tải lên.', 400);
     }
-    if (file.size === 0 || file.size > MAX_BYTES) {
-      return fail('FILE_TOO_LARGE', 'Kích thước tệp phải từ 1 byte đến tối đa 25 MB.', 400);
+    if (file.size === 0) {
+      return fail('BAD_REQUEST', 'Tệp tải lên đang rỗng.', 400);
     }
     if (!ALLOWED_MIMES.has(file.type)) {
       return fail('UNSUPPORTED_TYPE', `Định dạng tệp (${file.type}) chưa được hỗ trợ tải lên.`, 400);
+    }
+
+    // Zero-Cost Hard Guardrail: blocks before touching R2 if single-file cap, 8 GB storage cap, or monthly Class A cap would be exceeded
+    const quota = await checkR2UploadQuota(file.size);
+    if (!quota.allowed) {
+      return fail('ZERO_COST_STORAGE_CAP', quota.reason || 'Đã đạt trần bảo vệ dung lượng 0đ của Cloudflare R2.', 507);
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
@@ -56,6 +61,8 @@ export async function POST(req: NextRequest) {
       body: bytes,
       contentType: file.type,
     });
+
+    await recordR2UploadBytes(file.size);
 
     const addedMb = Math.max(1, Math.ceil(file.size / (1024 * 1024)));
     await db.profile.updateMany({

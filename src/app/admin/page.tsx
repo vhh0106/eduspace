@@ -19,6 +19,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
       { href: '/admin?tab=orders', label: 'Đơn hàng & Thanh toán' },
       { href: '/admin?tab=coupons', label: 'Mã giảm giá & Flash Sale' },
       { href: '/admin?tab=email', label: 'Email & Bản tin (Resend)' },
+      { href: '/admin?tab=cost-guard', label: 'Bảo vệ 0đ & Quản lý Data' },
     ],
   },
   {

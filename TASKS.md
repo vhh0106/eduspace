@@ -54,6 +54,10 @@
 - [x] Hệ thống Khóa học LMS (`/courses`, `/courses/[slug]`, `/api/v1/courses/[slug]`): Ghi danh miễn phí / xác minh quyền sở hữu trả phí (`entitlements`), trình học Video/Bài đọc/Quiz chấm điểm phía máy chủ, lưu vị trí đang học, tính tiến độ & cấp mã Chứng nhận hoàn thành (`EDU-CERT-XXXXXXXX`) in PDF
 - [x] Không gian Gamification An toàn Trẻ em (`/student`, `/api/v1/gamification/me`): Hệ thống XP nguyên tử không trùng lặp (`xp_events`), Cấp độ, Xu học tập, Chuỗi ngày học không tạo áp lực, Nhiệm vụ hằng ngày, Bộ sưu tập huy hiệu & Tùy chỉnh Avatar mở khóa theo cấp độ
 
-## Giai đoạn 10–11 — Các phân hệ tiếp theo (theo `docs/ROADMAP.md`)
-- [ ] GĐ 10: Content Creator Marketplace (đăng bán 10 bước, hoa hồng, đối soát, rút tiền) & Cộng đồng giáo viên
-- [ ] GĐ 11: Các module mở rộng (Mobile App, Virtual Lab, AI Chat With PDF...)
+## Giai đoạn 10 — Content Creator Marketplace & Cộng đồng Giáo viên
+- [x] CSDL PostgreSQL (`20261218033044_phase10_marketplace_community`): `creator_profiles`, `creator_followers`, `creator_listings`, `creator_commissions`, `creator_payouts`, `community_topics`, `community_replies`, `community_topic_likes`
+- [x] Creator Studio (`/creator`, `/api/v1/creator/me`, `/api/v1/creator/listings`, `/api/v1/creator/payouts`): Đăng ký Creator (tự gán vai trò `CREATOR`), quy trình đăng bán 10 bước bắt buộc xác nhận bản quyền, hàng chờ kiểm duyệt Admin tự xuất bản thành sản phẩm thật trên `/shop`, tự động ghi nhận hoa hồng 80%/20% ngay trong ACID Billing Transaction (`src/modules/ecommerce/billing.ts`) và đối soát rút tiền chống rút vượt số dư
+- [x] Cửa hàng tác giả công khai (`/creators/[slug]`, `/api/v1/creators/[slug]/follow`) & Diễn đàn Cộng đồng Giáo viên (`/community`, `/api/v1/community`, `/api/v1/community/[id]`): 6 chuyên mục sư phạm, tìm kiếm, thảo luận, bình luận, thích nguyên tử & đánh dấu đã giải quyết
+
+## Giai đoạn 11 — Các phân hệ mở rộng (theo `docs/ROADMAP.md`)
+- [ ] GĐ 11: AI Chat With PDF, Certificate Builder, QR Generator, Help Center, Virtual Lab & Mobile App

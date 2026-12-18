@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [0.10.0] - 2026-12-18
+
+### Added
+- **Kiến trúc 2 Môi trường Dev & Production**: Tách biệt hoàn toàn nhánh `dev` (`https://dev.vhhedu.tech` + Neon DB `dev` + `X-Robots-Tag: noindex` + Banner Dev) và `main` (`https://www.vhhedu.tech` + Neon DB `production` + Gemini `LIVE`), bổ sung GitHub Actions CI (`.github/workflows/ci.yml`) và `docs/ENVIRONMENTS.md`.
+- **Giai đoạn 10 — Content Creator Marketplace (`/creator`, `/creators/[slug]`)**: Migration `20261218033044_phase10_marketplace_community` bổ sung `creator_profiles`, `creator_followers`, `creator_listings`, `creator_commissions`, `creator_payouts`; quy trình đăng bán 10 bước bắt buộc xác nhận bản quyền, phê duyệt Admin tự xuất bản lên `/shop`, ghi nhận hoa hồng 80%/20% nguyên tử ngay trong `fulfillOrderPayment`, và rút tiền đối soát ACID chống rút vượt số dư.
+- **Cộng đồng Giáo viên (`/community`)**: Bảng `community_topics`, `community_replies`, `community_topic_likes`; 6 chuyên mục sư phạm, tìm kiếm, bình luận, thích nguyên tử & đánh dấu đã giải quyết.
+- Bộ test `src/tests/phase10-marketplace-community.test.ts` (tổng 31/31 tests đạt, 83 routes build thành công).
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

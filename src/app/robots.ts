@@ -1,6 +1,13 @@
 import type { MetadataRoute } from 'next';
+import { isProductionEnv } from '@/lib/env';
 
 export default function robots(): MetadataRoute.Robots {
+  if (!isProductionEnv()) {
+    return {
+      rules: [{ userAgent: '*', disallow: '/' }],
+    };
+  }
+
   const domain = process.env.NEXT_PUBLIC_DOMAIN || 'vhhedu.tech';
   return {
     rules: [

@@ -327,8 +327,13 @@ async function main() {
     });
   }
 
-  // 5. Dev-only sample accounts & showcase data (clearly flagged isSampleData: true)
-  if (process.env.NODE_ENV !== 'production') {
+  // 5. Dev/Preview sample accounts & showcase data (NEVER seeded on Production main)
+  const allowSampleSeed =
+    process.env.SEED_SAMPLE_DATA !== 'false' &&
+    (process.env.SEED_SAMPLE_DATA === 'true' ||
+      process.env.VERCEL_ENV === 'preview' ||
+      process.env.NODE_ENV !== 'production');
+  if (allowSampleSeed) {
     const freePlan = await prisma.plan.findUniqueOrThrow({ where: { tier: PlanTier.FREE } });
     const proPlan = await prisma.plan.findUniqueOrThrow({ where: { tier: PlanTier.PRO } });
     const rolesMap = new Map((await prisma.role.findMany()).map((r) => [r.code, r.id]));

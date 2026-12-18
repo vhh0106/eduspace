@@ -29,7 +29,12 @@ async function main() {
     tagMap.set(t.slug, rec.id);
   }
 
-  if (process.env.NODE_ENV === 'production') {
+  const allowSampleSeed =
+    process.env.SEED_SAMPLE_DATA !== 'false' &&
+    (process.env.SEED_SAMPLE_DATA === 'true' ||
+      process.env.VERCEL_ENV === 'preview' ||
+      process.env.NODE_ENV !== 'production');
+  if (!allowSampleSeed) {
     console.log('Production mode: only seeded 14 categories & base tags.');
     return;
   }

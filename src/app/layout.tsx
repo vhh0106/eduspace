@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { Be_Vietnam_Pro, Inter, Nunito } from 'next/font/google';
 import './globals.css';
 import { getBranding } from '@/lib/branding';
+import { getAppEnv, isProductionEnv } from '@/lib/env';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { CommandPalette } from '@/components/layout/CommandPalette';
+import { EnvironmentBanner } from '@/components/layout/EnvironmentBanner';
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
@@ -28,13 +30,17 @@ const nunito = Nunito({
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getBranding();
+  const isProd = isProductionEnv();
   return {
     title: {
-      default: `${branding.brandName} — Hệ sinh thái Giáo dục Số Toàn diện`,
-      template: `%s | ${branding.brandName}`,
+      default: isProd
+        ? `${branding.brandName} — Hệ sinh thái Giáo dục Số Toàn diện`
+        : `[DEV] ${branding.brandName} — Môi trường Thử nghiệm`,
+      template: isProd ? `%s | ${branding.brandName}` : `[DEV] %s | ${branding.brandName}`,
     },
     description: branding.taglineVi,
-    metadataBase: new URL(`https://${branding.domain}`),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || `https://${branding.domain}`),
+    robots: isProd ? { index: true, follow: true } : { index: false, follow: false },
     openGraph: {
       title: `${branding.brandName} — Modern Education SaaS`,
       description: branding.taglineVi,
@@ -46,6 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const branding = await getBranding();
+  const appEnv = getAppEnv();
 
   return (
     <html
@@ -57,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main-content" className="skip-link">
           Chuyển đến nội dung chính
         </a>
+        <EnvironmentBanner env={appEnv} />
         <AppProviders branding={branding}>
           {children}
           <CommandPalette />

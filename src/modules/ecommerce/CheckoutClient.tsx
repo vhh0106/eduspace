@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import { Badge, Button, Card, EmptyState, Input, Select } from '@/components/ui/primitives';
 import { formatVnd } from '@/lib/utils';
+import { isValidZaloPhone } from '@/modules/ecommerce/zalo-helper';
 import { CheckCircle2, ShieldCheck, Trash2 } from 'lucide-react';
 
 interface CartItemView {
@@ -40,6 +41,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountVnd: number } | null>(null);
   const [provider, setProvider] = useState('VIETQR');
+  const [zaloPhone, setZaloPhone] = useState('');
   const [orderNote, setOrderNote] = useState('');
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrderState | null>(null);
@@ -80,6 +82,14 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
   };
 
   const placeOrder = async () => {
+    if (!isValidZaloPhone(zaloPhone)) {
+      toast({
+        title: 'Bắt buộc nhập số Zalo hợp lệ',
+        description: 'Vui lòng nhập số Zalo (10–11 chữ số, VD: 0912345678) để Admin gửi thông tin tài khoản.',
+        variant: 'error',
+      });
+      return;
+    }
     setCreatingOrder(true);
     try {
       const res = await fetch('/api/v1/orders', {
@@ -88,6 +98,7 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
         body: JSON.stringify({
           provider,
           couponCode: appliedCoupon?.code ?? null,
+          zaloPhone: zaloPhone.trim(),
           note: orderNote.trim() || null,
         }),
       });
@@ -236,8 +247,17 @@ export function CheckoutClient({ initialItems }: { initialItems: CartItemView[] 
         <h2 className="font-display text-lg font-bold text-ink">Thanh toán VietQR &amp; Mã giảm giá</h2>
 
         <Input
-          label="Email cần nâng cấp / SĐT Zalo nhận hỗ trợ"
-          placeholder="VD: email@gmail.com | Zalo 09xx..."
+          label="Số Zalo nhận tài khoản *"
+          type="tel"
+          required
+          placeholder="VD: 0912345678 (Bắt buộc để Admin gửi TK qua Zalo)"
+          value={zaloPhone}
+          onChange={(e) => setZaloPhone(e.target.value)}
+        />
+
+        <Input
+          label="Email cần nâng cấp / Ghi chú thêm (tùy chọn)"
+          placeholder="VD: emailcuaban@gmail.com (nếu mua gói nâng cấp chính chủ)"
           value={orderNote}
           onChange={(e) => setOrderNote(e.target.value)}
         />

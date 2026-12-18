@@ -10,6 +10,8 @@ import { Badge, Button, Card, DataTable, Input, Modal, Select, Tabs } from '@/co
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { ZeroCostGuardPanel } from '@/modules/admin/ZeroCostGuardPanel';
 import { MmoStockModal } from '@/modules/admin/MmoStockModal';
+import { OrderDeliveryModal, type DeliverableOrderInfo } from '@/modules/admin/OrderDeliveryModal';
+import { buildZaloChatUrl } from '@/modules/ecommerce/zalo-helper';
 import { formatNumber, formatVnd } from '@/lib/utils';
 import {
   Activity,
@@ -22,6 +24,7 @@ import {
   Eye,
   EyeOff,
   Mail,
+  MessageCircle,
   Package,
   Plus,
   RefreshCw,
@@ -71,6 +74,9 @@ interface AdminOrderRow {
   customerName: string;
   customerEmail: string;
   itemsSummary: string;
+  note: string | null;
+  zaloPhone: string | null;
+  deliveredCredentials: string[];
   couponCode: string | null;
   totalVnd: number;
   status: string;
@@ -213,6 +219,11 @@ export function AdminDashboardClient({
   // Orders & Payments state
   const [orders, setOrders] = useState(initialOrders);
   const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
+  const [deliveryOrder, setDeliveryOrder] = useState<DeliverableOrderInfo | null>(null);
+
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
 
   // Coupons state
   const [coupons, setCoupons] = useState(initialCoupons);
@@ -997,12 +1008,35 @@ export function AdminDashboardClient({
               },
               {
                 key: 'customer',
-                header: 'Khách hàng & Sản phẩm',
+                header: 'Khách hàng, Zalo & Sản phẩm',
                 render: (o) => (
-                  <div className="max-w-xs">
+                  <div className="max-w-xs space-y-1">
                     <p className="text-xs font-bold text-ink">{o.customerName}</p>
-                    <p className="text-[11px] text-muted">{o.customerEmail}</p>
-                    <p className="mt-1 line-clamp-2 text-xs text-ink">{o.itemsSummary}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="text-muted">{o.customerEmail}</span>
+                      {o.zaloPhone && (
+                        <a
+                          href={buildZaloChatUrl(o.zaloPhone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-700 hover:bg-sky-200 dark:bg-sky-950/60 dark:text-sky-300"
+                          title="Mở chat Zalo với khách hàng"
+                        >
+                          <MessageCircle className="h-3 w-3" /> Zalo {o.zaloPhone}
+                        </a>
+                      )}
+                    </div>
+                    <p className="line-clamp-2 text-xs text-ink">{o.itemsSummary}</p>
+                    {o.note && (
+                      <p className="line-clamp-2 rounded bg-canvas px-1.5 py-0.5 text-[11px] text-muted">
+                        Ghi chú: {o.note}
+                      </p>
+                    )}
+                    {o.deliveredCredentials.length > 0 && (
+                      <Badge variant="success">
+                        Đã lưu {o.deliveredCredentials.length} TK bàn giao
+                      </Badge>
+                    )}
                   </div>
                 ),
               },
@@ -1035,9 +1069,27 @@ export function AdminDashboardClient({
               },
               {
                 key: 'actions',
-                header: 'Xử lý',
+                header: 'Xử lý & Gửi TK',
                 render: (o) => (
                   <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      size="sm"
+                      variant={o.status === 'PAID' ? 'primary' : 'outline'}
+                      onClick={() => setDeliveryOrder(o)}
+                    >
+                      <Send className="h-3.5 w-3.5" /> Gửi TK (Web / Zalo / Gmail)
+                    </Button>
+                    {o.zaloPhone && (
+                      <a
+                        href={buildZaloChatUrl(o.zaloPhone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+                        title={`Mở Zalo ${o.zaloPhone}`}
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" /> Zalo
+                      </a>
+                    )}
                     {o.status === 'PENDING' && (
                       <>
                         <Button
@@ -1071,6 +1123,12 @@ export function AdminDashboardClient({
                 ),
               },
             ]}
+          />
+
+          <OrderDeliveryModal
+            order={deliveryOrder}
+            onClose={() => setDeliveryOrder(null)}
+            onDelivered={() => router.refresh()}
           />
         </div>
       )}

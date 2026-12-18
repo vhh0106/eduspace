@@ -2,6 +2,30 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [2.4.1] - 2026-12-18
+
+### Added — Bắt buộc Số Zalo khi mua tài khoản & Bàn giao 3 kênh (Tài khoản đã mua / Zalo / Gmail)
+- **Bắt buộc nhập Số Zalo Việt Nam khi mua hàng (`/shop`, `/checkout`, `POST /api/v1/orders`)**:
+  - Thêm kiểm tra định dạng SĐT Zalo Việt Nam (`src/modules/ecommerce/zalo-helper.ts`) cả phía trình duyệt lẫn máy chủ (Zod schema).
+  - Lưu có cấu trúc `Zalo: <sđt> | <ghi chú>` vào đơn hàng không cần thêm migration mới.
+- **Nút Bàn giao 3 kênh cho từng đơn hàng trong Admin (`/admin?tab=orders`, `/api/v1/admin/orders/deliver`, `OrderDeliveryModal.tsx`)**:
+  - Hiển thị huy hiệu **Zalo** có thể bấm mở trực tiếp `https://zalo.me/<sđt>`, ghi chú khách hàng và trạng thái số tài khoản đã bàn giao ngay trên bảng đơn hàng.
+  - Mở hộp thoại **Bàn giao tài khoản** với 3 lựa chọn 1 chạm:
+    1. **Gửi thẳng vào "Tài khoản đã mua" (`/orders`)**: Lưu thông tin tài khoản vào `account_stocks` (`SOLD`) gắn với đơn hàng/người mua + gửi thông báo trong ứng dụng dẫn thẳng tới `/orders`.
+    2. **Mở Zalo & Chép tin**: Tự sao chép mẫu tin nhắn bàn giao đầy đủ vào clipboard, mở thẳng cuộc trò chuyện Zalo của khách và đồng bộ vào `/orders`.
+    3. **Gửi qua Gmail**: Gửi email HTML có thương hiệu EduSpace qua Resend trực tiếp tới Gmail khách hàng và đồng bộ vào `/orders`.
+
+## [2.4.0] - 2026-12-18
+
+### Changed & Added — Toàn bộ Công cụ Giáo dục Miễn phí 100% + Cửa hàng Tài khoản AI & MMO
+- **Tắt hệ thống AI Credit**: Miễn phí 100% toàn bộ công cụ AI, Studio Đề 7991, Giáo án 4 Thông tư, PowerPoint, Flashcard, Worksheet (vẫn giữ Zero-Cost Guard bảo vệ trần 200 req/ngày).
+- **Kho tài khoản AI & MMO (`/shop`, `/orders`, `/admin?tab=products`)**: Migration `20261218160005_mmo_account_store_free_tools` bổ sung bảng `account_stocks` và các trường bán sỉ/bảo hành; nạp sẵn 45 gói tài khoản AI, Design, Học tập, VPN & Giải trí + mã `MMO10`; bảng giá gọn kèm mua nhanh 1 chạm VietQR tự động kiểm tra giao dịch mỗi 4 giây & tự động trả tài khoản từ kho (`AccountStock`).
+
+## [2.3.0] - 2026-12-18
+
+### Added — Bộ Nhận diện Thương hiệu EduSpace (`/brand`, `BRAND_IDENTITY.md`)
+- Thiết kế biểu tượng vector "Trang sách mở + Ngôi sao AI 4 cánh" (`logo-mark.svg`, `logo-horizontal.svg`, `logo-horizontal-dark.svg`, `icon.svg`, `og-cover.jpg/.webp`, `manifest.webmanifest`) và đồng bộ `BrandLogo` toàn hệ thống (Header, Footer, Workspace, Auth, Admin Live Preview, Email Resend HTML).
+
 ## [2.2.0] - 2026-12-18
 
 ### Added — Tích hợp trọn bộ công cụ từ `vhh0106/TaoDeKiemTra` vào `/exam-studio`

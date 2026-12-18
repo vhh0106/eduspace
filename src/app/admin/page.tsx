@@ -7,6 +7,7 @@ import { getBranding } from '@/lib/branding';
 import { getExternalIntegrationsStatus } from '@/lib/adapters';
 import { WorkspaceShell, type NavGroup } from '@/components/layout/WorkspaceShell';
 import { AdminDashboardClient } from '@/modules/admin/AdminDashboardClient';
+import { extractZaloPhoneFromNote } from '@/modules/ecommerce/zalo-helper';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,6 +90,7 @@ export default async function AdminPage() {
         items: true,
         payments: { orderBy: { createdAt: 'desc' }, take: 1 },
         coupon: { select: { code: true } },
+        accountStocks: { select: { credential: true }, orderBy: { deliveredAt: 'asc' } },
       },
     }),
     db.coupon.findMany({
@@ -192,6 +194,9 @@ export default async function AdminPage() {
             customerEmail: o.user.email,
             itemsSummary: o.items.map((it) => `${it.productTitle} (×${it.quantity})`).join(', '),
             couponCode: o.coupon?.code || null,
+            note: o.note || null,
+            zaloPhone: extractZaloPhoneFromNote(o.note),
+            deliveredCredentials: o.accountStocks.map((a) => a.credential),
             totalVnd: o.totalVnd,
             status: o.status,
             paymentProvider: o.payments[0]?.provider || 'VIETQR',

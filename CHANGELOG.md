@@ -2,6 +2,17 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [1.0.0] - 2026-12-18
+
+### Added
+- **Giai đoạn 11 — Các Phân hệ Mở rộng (`/tools`, `/q/[shortCode]`, `/help`)**: Migration `20261218035112_phase11_extensions` bổ sung `qr_links`, `issued_certificates`, `pdf_chat_sessions`, `support_tickets`.
+- **Phòng Thí nghiệm Ảo (Virtual Lab)**: 3 mô phỏng khoa học tương tác trực tiếp (Định luật Ohm `I = U/R` với bóng đèn phát sáng động, Con lắc đơn `T = 2π√(L/g)` trên Trái Đất/Mặt Trăng/Sao Hỏa, và Thang đo pH 0–14).
+- **AI Chat With PDF (`/api/v1/ai/chat-pdf`)**: Hỏi đáp trực tiếp trên nội dung tài liệu bằng Gemini `gemini-2.5-flash` (hoặc Sandbox Adapter), trừ 1 AI Credit nguyên tử và lưu phiên hội thoại trong PostgreSQL.
+- **Certificate Builder & Verifier (`/api/v1/certificates`)**: Cấp hàng loạt chứng nhận có mã xác thực `EDU-AWARD-XXXXXXXX`, xuất PDF khổ A4 ngang (`pdf-lib`) và tra cứu xác thực công khai.
+- **QR Generator & Scan Tracker (`/api/v1/qr-codes`, `/q/[shortCode]`)**: Sinh mã QR PNG bằng thư viện `qrcode`, rút gọn liên kết và tự động đếm lượt quét thực tế.
+- **Help Center & Support Tickets (`/help`, `/api/v1/support/tickets`)**: Tra cứu FAQ, gửi phiếu yêu cầu hỗ trợ lưu PostgreSQL và xử lý/phản hồi cho Quản trị viên.
+- Bộ test `src/tests/phase11-extensions.test.ts` (tổng **33/33 tests đạt**, **90 routes build thành công** — hoàn tất 11/11 giai đoạn).
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

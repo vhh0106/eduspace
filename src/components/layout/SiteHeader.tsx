@@ -26,16 +26,9 @@ interface HeaderUser {
 
 const MEGA_MENU_GROUPS = [
   {
-    title: 'Studio Khảo thí 7991 & PowerPoint',
+    title: 'Studio Khảo thí 7991 & AI Giáo viên',
     desc: 'Đề 5 phần + 12 tiêu chí, Giáo án 4 Thông tư, xuất PowerPoint (.pptx), Excel nhận xét & nâng cấp Word',
     href: '/exam-studio',
-    icon: FileSpreadsheet,
-    color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/60',
-  },
-  {
-    title: 'AI Studio Giáo viên',
-    desc: '8 công cụ AI nhanh: giáo án, phiếu bài tập phân hóa, Flashcard & bài tập tự chấm',
-    href: '/ai',
     icon: Sparkles,
     color: 'text-primary bg-indigo-50 dark:bg-indigo-950/60',
   },
@@ -47,11 +40,18 @@ const MEGA_MENU_GROUPS = [
     color: 'text-secondary bg-cyan-50 dark:bg-cyan-950/60',
   },
   {
-    title: 'Classroom Screen & Design',
-    desc: 'Vòng quay lớp học, đồng hồ, bảng trắng & thiết kế kéo-thả Flashcard/Giấy khen',
+    title: 'Classroom Screen Pro',
+    desc: 'Vòng quay tên lớp SVG, chia nhóm, đồng hồ, bảng điểm & bảng trắng tối ưu máy chiếu',
     href: '/classroom-screen',
     icon: Wrench,
     color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60',
+  },
+  {
+    title: 'Flashcard & Phiếu Tự Chấm',
+    desc: 'Tạo bộ thẻ lật ghi nhớ và phiếu bài tập trực tuyến tự động chấm điểm cho học sinh',
+    href: '/ai',
+    icon: LayoutDashboard,
+    color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60',
   },
 ];
 
@@ -83,9 +83,9 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
 
   const mobileNavLinks = [
     { href: '/exam-studio', label: 'Studio Đề 7991 & PowerPoint' },
-    { href: '/ai', label: 'AI Studio Giáo viên' },
     { href: '/documents', label: 'Trộn Đề & PDF Pro' },
     { href: '/classroom-screen', label: 'Classroom Screen Pro' },
+    { href: '/ai', label: 'Flashcard & Phiếu Tự Chấm' },
     { href: '/design', label: 'Design Studio' },
     { href: '/tools', label: 'Virtual Lab & Tiện ích' },
     ...primaryNavLinks,

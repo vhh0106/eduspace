@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -10,22 +11,24 @@ import type { WorksheetQuestionDef } from '@/modules/ai/worksheet-grader';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'AI Studio Giáo viên — Giáo án 5512, Đề thi 7991, Flashcard & Worksheet',
+  title: 'Thẻ Flashcard & Phiếu bài tập Tự chấm — EduSpace',
   description:
-    '8 Studio AI chuyên sâu chạy Gemini API cho giáo viên Việt Nam: Giáo án CV 5512, Đề kiểm tra CV 7991 liên thông Trộn mã đề, Nhận xét TT22, Flashcard & Bài tập tự chấm.',
+    'Tạo bộ thẻ lật Flashcard ôn tập và phiếu bài tập trực tuyến chấm điểm tự động ngay cho học sinh.',
 };
 
-export default async function AiHubPage() {
+export default async function AiHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tool?: string; tab?: string }>;
+}) {
+  const params = await searchParams;
+  if (params.tool) {
+    redirect('/exam-studio');
+  }
+
   const user = await getCurrentUser();
 
-  const [history, decks, worksheets] = await Promise.all([
-    user
-      ? db.aiGeneration.findMany({
-          where: { userId: user.id },
-          orderBy: { createdAt: 'desc' },
-          take: 15,
-        })
-      : [],
+  const [decks, worksheets] = await Promise.all([
     db.flashcardDeck.findMany({
       where: user
         ? { OR: [{ visibility: 'PUBLIC' }, { authorId: user.id }] }
@@ -50,23 +53,12 @@ export default async function AiHubPage() {
         <Suspense
           fallback={
             <div className="rounded-2xl border border-border bg-surface p-10 text-center text-sm text-muted">
-              Đang tải AI Studio Giáo viên...
+              Đang tải Thẻ Flashcard &amp; Phiếu bài tập...
             </div>
           }
         >
           <AiHubClient
             isLoggedIn={Boolean(user)}
-            geminiConfigured={Boolean(process.env.GEMINI_API_KEY)}
-            initialCredits={user?.creditBalance ?? 0}
-            initialHistory={history.map((h) => ({
-              id: h.id,
-              toolSlug: h.toolSlug,
-              provider: h.provider,
-              model: h.model,
-              outputText: h.outputText,
-              creditsCharged: h.creditsCharged,
-              createdAt: h.createdAt.toLocaleString('vi-VN'),
-            }))}
             initialDecks={decks.map((d) => ({
               id: d.id,
               title: d.title,

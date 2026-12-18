@@ -26,9 +26,9 @@ export const metadata: Metadata = {
 
 const CORE_STUDIOS = [
   {
-    href: '/ai',
-    title: 'AI Studio Giáo viên',
-    desc: '8 công cụ AI chuyên sâu: Giáo án CV 5512, Đề thi CV 7991 liên thông Trộn đề, Nhận xét TT22, Flashcard & Worksheet.',
+    href: '/exam-studio',
+    title: 'Studio Đề 7991 & PowerPoint',
+    desc: 'Tạo đề 5 phần + 12 tiêu chí CV 7991, Giáo án 4 Thông tư (NLS, ATM, AI, GDQP), xuất PowerPoint (.pptx), Excel nhận xét & nâng cấp Word.',
     icon: Sparkles,
     badge: 'Gemini Live',
   },

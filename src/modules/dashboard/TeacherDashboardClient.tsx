@@ -287,7 +287,7 @@ export function TeacherDashboardClient({
                   <h3 className="mb-3 font-display text-base font-bold text-ink">Công cụ thường sử dụng & yêu thích</h3>
                   <div className="grid gap-3 sm:grid-cols-4">
                     {[
-                      { name: 'AI Lesson Plan', tag: 'AI', href: '/ai' },
+                      { name: 'Studio Đề 7991 & Giáo án', tag: 'AI', href: '/exam-studio' },
                       { name: 'Trộn đề kiểm tra', tag: 'Tài liệu', href: '/documents' },
                       { name: 'Vòng quay may mắn', tag: 'Lớp học', href: '/classroom-screen' },
                       { name: 'Design Studio', tag: 'Thiết kế', href: '/design' },

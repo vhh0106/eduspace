@@ -27,9 +27,9 @@ export function SiteFooter() {
           <h3 className="font-display text-sm font-bold text-ink">Công cụ nổi bật</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted">
             <li><Link href="/exam-studio" className="hover:text-primary">Studio Đề 7991 &amp; PowerPoint</Link></li>
-            <li><Link href="/ai" className="hover:text-primary">AI Studio Giáo viên</Link></li>
             <li><Link href="/documents" className="hover:text-primary">Trộn Đề &amp; PDF Pro</Link></li>
             <li><Link href="/classroom-screen" className="hover:text-primary">Classroom Screen Pro</Link></li>
+            <li><Link href="/ai" className="hover:text-primary">Flashcard &amp; Phiếu Tự Chấm</Link></li>
             <li><Link href="/design" className="hover:text-primary">Education Design Studio</Link></li>
             <li><Link href="/games" className="hover:text-primary">Game Arena &amp; Thi đấu PIN</Link></li>
           </ul>

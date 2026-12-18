@@ -346,8 +346,8 @@ export function DocumentsHubClient() {
               <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
                 <Shuffle className="h-5 w-5 text-primary" /> 1. Thiết lập & Ngân hàng câu hỏi
               </h2>
-              <Link href="/ai?tool=exam" className="text-xs font-semibold text-primary hover:underline">
-                Tạo đề bằng AI →
+              <Link href="/exam-studio" className="text-xs font-semibold text-primary hover:underline">
+                Tạo đề CV 7991 bằng AI →
               </Link>
             </div>
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useApp } from '@/components/providers/AppProviders';
 import { Badge, Button, Card, Input } from '@/components/ui/primitives';
+import { SpinningWheel } from '@/components/ui/SpinningWheel';
 import { formatNumber, formatVnd } from '@/lib/utils';
 import {
   ArrowRight,
@@ -218,7 +219,6 @@ const ROLE_TABS = [
 ];
 
 const MINI_WHEEL_NAMES = ['Minh Anh', 'Gia Bảo', 'Thu Hà', 'Quang Huy', 'Ngọc Linh', 'Tuấn Kiệt'];
-const MINI_WHEEL_COLORS = ['#4F46E5', '#0891B2', '#F59E0B', '#10B981', '#EC4899', '#6366F1'];
 
 const MINI_QUIZ_ITEMS = [
   {
@@ -287,12 +287,6 @@ function InteractiveMiniPlayground() {
     }, 2000);
   };
 
-  const wheelBg = `conic-gradient(${MINI_WHEEL_NAMES.map((_, i) => {
-    const start = (i * 360) / MINI_WHEEL_NAMES.length;
-    const end = ((i + 1) * 360) / MINI_WHEEL_NAMES.length;
-    return `${MINI_WHEEL_COLORS[i]} ${start}deg ${end}deg`;
-  }).join(', ')})`;
-
   const currentQ = MINI_QUIZ_ITEMS[qIdx];
 
   return (
@@ -333,21 +327,15 @@ function InteractiveMiniPlayground() {
           {mode === 'wheel' ? (
             <div className="grid items-center gap-8 md:grid-cols-12">
               <div className="flex flex-col items-center md:col-span-5">
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute -top-3 z-10 h-0 w-0 border-x-[10px] border-t-[18px] border-x-transparent border-t-danger drop-shadow" />
-                  <div
-                    className="relative h-48 w-48 rounded-full border-4 border-surface shadow-elevated"
-                    style={{
-                      background: wheelBg,
-                      transform: `rotate(${angle}deg)`,
-                      transition: 'transform 2s cubic-bezier(0.15, 0.72, 0.1, 1)',
-                    }}
-                  >
-                    <div className="absolute inset-0 m-auto flex h-11 w-11 items-center justify-center rounded-full border-2 border-surface bg-white text-xs font-extrabold text-primary shadow">
-                      6 HS
-                    </div>
-                  </div>
-                </div>
+                <SpinningWheel
+                  items={MINI_WHEEL_NAMES}
+                  angle={angle}
+                  spinning={spinning}
+                  durationMs={2000}
+                  sizePx={256}
+                  centerLabel={spinning ? '...' : 'QUAY'}
+                  onCenterClick={spinMiniWheel}
+                />
               </div>
               <div className="space-y-4 md:col-span-7">
                 <div className="rounded-2xl border border-border bg-canvas p-5">

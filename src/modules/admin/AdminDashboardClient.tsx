@@ -6,6 +6,7 @@ import { useApp } from '@/components/providers/AppProviders';
 import type { BrandingConfig } from '@/lib/branding';
 import type { IntegrationStatus } from '@/lib/adapters';
 import { Badge, Button, Card, DataTable, Input, Modal, Select, Tabs } from '@/components/ui/primitives';
+import { ZeroCostGuardPanel } from '@/modules/admin/ZeroCostGuardPanel';
 import { formatNumber, formatVnd } from '@/lib/utils';
 import {
   Activity,
@@ -186,7 +187,10 @@ export function AdminDashboardClient({
 
   useEffect(() => {
     const qTab = searchParams.get('tab');
-    if (qTab && ['overview', 'products', 'orders', 'coupons', 'email', 'users', 'landing', 'branding', 'audit'].includes(qTab)) {
+    if (
+      qTab &&
+      ['overview', 'cost-guard', 'products', 'orders', 'coupons', 'email', 'users', 'landing', 'branding', 'audit'].includes(qTab)
+    ) {
       setTab(qTab);
     }
   }, [searchParams]);
@@ -603,6 +607,7 @@ export function AdminDashboardClient({
         onChange={setTab}
         items={[
           { key: 'overview', label: 'Tổng quan & API' },
+          { key: 'cost-guard', label: 'Bảo vệ 0đ & Data' },
           { key: 'products', label: `Sản phẩm (${products.length})` },
           { key: 'orders', label: `Đơn hàng (${orders.length})` },
           { key: 'coupons', label: `Mã giảm giá (${coupons.length})` },
@@ -613,6 +618,9 @@ export function AdminDashboardClient({
           { key: 'audit', label: 'Audit Log' },
         ]}
       />
+
+      {/* 0. ZERO-COST DATA & QUOTA GUARDRAILS */}
+      {tab === 'cost-guard' && <ZeroCostGuardPanel />}
 
       {/* 1. OVERVIEW & LIVE DIAGNOSTICS */}
       {tab === 'overview' && (

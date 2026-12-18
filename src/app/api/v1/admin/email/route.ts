@@ -69,12 +69,16 @@ export async function POST(req: NextRequest) {
         to: email,
         subject: input.subject,
         html: htmlBody,
+        priority: input.mode === 'newsletter' ? 'broadcast' : 'transactional',
       });
       mode = result.mode;
       if (result.delivered) {
         sentCount += 1;
       } else if (result.error) {
         lastError = result.error;
+        if (result.error.includes('trần bảo vệ 0đ') || result.error.includes('dừng gửi bản tin')) {
+          break;
+        }
       }
     }
 

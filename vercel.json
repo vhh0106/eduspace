@@ -3,5 +3,11 @@
   "framework": "nextjs",
   "regions": ["sin1"],
   "buildCommand": "npm run vercel-build",
-  "installCommand": "npm ci"
+  "installCommand": "npm ci",
+  "crons": [
+    {
+      "path": "/api/v1/cron/cleanup",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }

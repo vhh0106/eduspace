@@ -20,29 +20,70 @@ export class AiProviderError extends Error {
   }
 }
 
-const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'] as const;
+// Current active Gemini models (never use deprecated gemini-1.5-* or gemini-2.0-*)
+const GEMINI_CANDIDATE_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-3.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-2.5-pro',
+] as const;
 
-function classifyGeminiError(err: unknown): AiProviderError {
-  const msg = err instanceof Error ? err.message : String(err);
-  const lower = msg.toLowerCase();
+let cachedDiscoveredModel: string | null = null;
 
-  if (lower.includes('api_key_invalid') || lower.includes('api key not valid') || lower.includes('400')) {
+async function discoverAvailableGeminiModel(apiKey: string): Promise<string | null> {
+  if (cachedDiscoveredModel) return cachedDiscoveredModel;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const usable = (data.models || [])
+      .filter((m) => m.name && (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => m.name!.replace(/^models\//, ''))
+      .filter((name) => name.startsWith('gemini-') && !name.includes('embedding') && !name.includes('image'));
+
+    const preferred =
+      usable.find((n) => n.includes('2.5-flash') && !n.includes('image')) ||
+      usable.find((n) => n.includes('flash') && !n.includes('image')) ||
+      usable[0] ||
+      null;
+
+    if (preferred) cachedDiscoveredModel = preferred;
+    return preferred;
+  } catch {
+    return null;
+  }
+}
+
+function classifyGeminiError(errors: string[]): AiProviderError {
+  const combined = errors.join(' | ');
+  const lower = combined.toLowerCase();
+
+  if (
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('api key expired')
+  ) {
     return new AiProviderError(
-      'GEMINI_API_KEY không hợp lệ. Vui lòng kiểm tra lại khóa API tại Google AI Studio và cập nhật trên Vercel Environment Variables.',
+      'GEMINI_API_KEY không hợp lệ hoặc đã hết hạn. Vui lòng tạo khóa mới tại Google AI Studio (aistudio.google.com/apikey) và cập nhật biến GEMINI_API_KEY trên Vercel.',
       502,
       'GEMINI_INVALID_KEY'
     );
   }
   if (lower.includes('403') || lower.includes('permission_denied') || lower.includes('forbidden')) {
     return new AiProviderError(
-      'GEMINI_API_KEY bị từ chối quyền truy cập (403). Hãy kiểm tra hạn chế domain/API trên Google AI Studio.',
+      `GEMINI_API_KEY bị từ chối quyền (403). Hãy kiểm tra quyền Generative Language API tại Google AI Studio. Chi tiết: ${combined.slice(0, 220)}`,
       502,
       'GEMINI_PERMISSION_DENIED'
     );
   }
   if (lower.includes('429') || lower.includes('resource_exhausted') || lower.includes('quota')) {
     return new AiProviderError(
-      'Google Gemini đang vượt hạn mức gọi miễn phí (429 Quota). Vui lòng thử lại sau 30–60 giây hoặc nâng cấp billing cho khóa Gemini.',
+      'Google Gemini đã vượt hạn mức gọi miễn phí (429 Quota). Vui lòng đợi 30–60 giây hoặc bật Billing cho khóa Gemini API.',
       429,
       'GEMINI_QUOTA_EXCEEDED'
     );
@@ -55,7 +96,7 @@ function classifyGeminiError(err: unknown): AiProviderError {
     );
   }
   return new AiProviderError(
-    `Không thể kết nối Google Gemini: ${msg.slice(0, 180)}`,
+    `Không thể kết nối Google Gemini: ${combined.slice(0, 320)}`,
     502,
     'GEMINI_REQUEST_FAILED'
   );
@@ -76,42 +117,66 @@ export async function runAiProvider(
     .join('\n');
 
   if (apiKey) {
-    const ai = new GoogleGenAI({ apiKey });
-    let lastError: unknown = null;
+    // Explicitly use v1beta so systemInstruction and all current Flash/Pro models work consistently
+    const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+    const attemptedErrors: string[] = [];
+    const modelsToTry: string[] = cachedDiscoveredModel
+      ? [cachedDiscoveredModel, ...GEMINI_CANDIDATE_MODELS.filter((m) => m !== cachedDiscoveredModel)]
+      : [...GEMINI_CANDIDATE_MODELS];
 
-    for (const model of GEMINI_FALLBACK_MODELS) {
-      try {
-        const config: Record<string, unknown> = {
+    const callModel = async (model: string): Promise<AiExecutionResult | null> => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: enrichedPrompt,
+        config: {
           systemInstruction: tool.systemPrompt,
-        };
-        // Disable slow thinking budget on gemini-2.5-flash so serverless responses stay fast (2-5s)
-        if (model === 'gemini-2.5-flash') {
-          config.thinkingConfig = { thinkingBudget: 0 };
-        }
-        const response = await ai.models.generateContent({
-          model,
-          contents: enrichedPrompt,
-          config,
-        });
-        const text = response.text?.trim();
-        if (text) {
-          return {
-            provider: 'GEMINI',
-            model,
-            outputText: text,
-          };
-        }
+        },
+      });
+      const text = response.text?.trim();
+      if (!text) return null;
+      return {
+        provider: 'GEMINI',
+        model,
+        outputText: text,
+      };
+    };
+
+    for (const model of modelsToTry) {
+      try {
+        const result = await callModel(model);
+        if (result) return result;
       } catch (err) {
-        lastError = err;
-        const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-        // Do not retry other models if the API key itself is invalid or permission denied
-        if (msg.includes('api_key_invalid') || msg.includes('api key not valid') || msg.includes('403')) {
+        const msg = err instanceof Error ? err.message : String(err);
+        attemptedErrors.push(`${model}: ${msg.slice(0, 140)}`);
+        const lower = msg.toLowerCase();
+        // Stop immediately on auth/key errors; only fallback on 404/429/503
+        if (
+          lower.includes('api_key_invalid') ||
+          lower.includes('api key not valid') ||
+          lower.includes('api key expired') ||
+          lower.includes('403')
+        ) {
           break;
         }
       }
     }
 
-    throw classifyGeminiError(lastError || new Error('Gemini returned empty text'));
+    // If all hardcoded candidates failed with 404, auto-discover the account's active model via ListModels
+    const all404 = attemptedErrors.length > 0 && attemptedErrors.every((e) => e.includes('404'));
+    if (all404) {
+      const discovered = await discoverAvailableGeminiModel(apiKey);
+      if (discovered && !modelsToTry.includes(discovered)) {
+        try {
+          const result = await callModel(discovered);
+          if (result) return result;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          attemptedErrors.push(`${discovered}: ${msg.slice(0, 140)}`);
+        }
+      }
+    }
+
+    throw classifyGeminiError(attemptedErrors.length ? attemptedErrors : ['Gemini returned empty response']);
   }
 
   // Transparent Sandbox Adapter when GEMINI_API_KEY is not yet configured
@@ -127,7 +192,7 @@ ${context?.subject ? `- **Môn học:** ${context.subject}\n` : ''}${context?.gr
 - **Đánh giá cuối giờ (10 phút):** Sử dụng Exit Ticket hoặc trắc nghiệm nhanh 4 mức độ nhận thức.
 
 ## 2. Bước tiếp theo để bật Gemini AI thật
-> Thêm biến môi trường \`GEMINI_API_KEY\` trong \`.env\` (hoặc Vercel Environment Variables) để kết nối trực tiếp model \`${GEMINI_FALLBACK_MODELS[0]}\` qua SDK \`@google/genai\`.`;
+> Thêm biến môi trường \`GEMINI_API_KEY\` trong \`.env\` (hoặc Vercel Environment Variables) để kết nối trực tiếp model \`${GEMINI_CANDIDATE_MODELS[0]}\` qua SDK \`@google/genai\`.`;
 
   return {
     provider: 'SANDBOX',

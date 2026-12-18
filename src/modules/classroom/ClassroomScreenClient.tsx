@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/components/providers/AppProviders';
 import { Badge, Button, Card, Input } from '@/components/ui/primitives';
+import { SpinningWheel } from '@/components/ui/SpinningWheel';
 import {
   ArrowRight,
   Clock,
@@ -65,8 +66,6 @@ const DEFAULT_BOX_REWARDS = [
   'Thử thách 10 giây',
   'Phần quà bí mật',
 ];
-
-const WHEEL_COLORS = ['#4F46E5', '#06B6D4', '#F59E0B', '#10B981', '#EC4899', '#8B5CF6', '#0EA5E9', '#F97316'];
 
 const STORAGE_ROSTER_KEY = 'eduspace_cs_roster_v2';
 const STORAGE_TEAMS_KEY = 'eduspace_cs_teams_v2';
@@ -467,17 +466,6 @@ export function ClassroomScreenClient() {
   const ringRadius = 92;
   const ringCircumference = 2 * Math.PI * ringRadius;
 
-  const wheelGradient =
-    wheelPool.length > 0
-      ? `conic-gradient(${wheelPool
-          .map((_, i) => {
-            const start = (i * 360) / wheelPool.length;
-            const end = ((i + 1) * 360) / wheelPool.length;
-            return `${WHEEL_COLORS[i % WHEEL_COLORS.length]} ${start}deg ${end}deg`;
-          })
-          .join(', ')})`
-      : '#4F46E5';
-
   return (
     <div ref={rootRef} className={`space-y-5 bg-canvas ${fullscreen ? 'min-h-screen p-6' : 'p-1'}`}>
       {/* Top Control Bar */}
@@ -585,21 +573,15 @@ export function ClassroomScreenClient() {
           <Card className="p-6 sm:p-8">
             <div className="grid items-center gap-8 lg:grid-cols-12">
               <div className="flex flex-col items-center space-y-5 lg:col-span-7">
-                <div className="relative flex items-center justify-center">
-                  <div className="absolute -top-3.5 z-10 h-0 w-0 border-x-[14px] border-t-[24px] border-x-transparent border-t-danger drop-shadow" />
-                  <div
-                    className="relative h-72 w-72 rounded-full border-4 border-surface shadow-elevated sm:h-80 sm:w-80"
-                    style={{
-                      background: wheelGradient,
-                      transform: `rotate(${wheelAngle}deg)`,
-                      transition: 'transform 2.8s cubic-bezier(0.15, 0.72, 0.1, 1)',
-                    }}
-                  >
-                    <div className="absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full border-4 border-surface bg-white font-display text-xs font-extrabold text-primary shadow">
-                      {wheelPool.length}
-                    </div>
-                  </div>
-                </div>
+                <SpinningWheel
+                  items={wheelPool}
+                  angle={wheelAngle}
+                  spinning={spinning}
+                  durationMs={2800}
+                  sizePx={340}
+                  centerLabel={spinning ? '...' : `${wheelPool.length} HS`}
+                  onCenterClick={spinWheel}
+                />
 
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <Button size="lg" onClick={spinWheel} loading={spinning}>

@@ -44,7 +44,7 @@ export function Button({
   };
   const sizes: Record<string, string> = {
     sm: 'h-9 px-3.5 text-xs rounded-xl',
-    md: 'h-10 px-4.5 text-sm rounded-xl',
+    md: 'h-10 px-5 text-sm rounded-xl',
     lg: 'h-12 px-6 text-sm sm:text-base rounded-2xl',
   };
   return (

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import { Badge, Button, Card, EmptyState, Input, Modal, SearchBar } from '@/components/ui/primitives';
 import { formatVnd } from '@/lib/utils';
+import { isValidZaloPhone } from '@/modules/ecommerce/zalo-helper';
 import {
   Bot,
   CheckCircle2,
@@ -130,6 +131,7 @@ export function ShopClient({
   // Instant 1-Click MMO Quick-Buy Modal State
   const [quickProduct, setQuickProduct] = useState<ShopProduct | null>(null);
   const [quickQty, setQuickQty] = useState(1);
+  const [quickZalo, setQuickZalo] = useState('');
   const [quickNote, setQuickNote] = useState('');
   const [quickCoupon, setQuickCoupon] = useState('');
   const [creatingQuick, setCreatingQuick] = useState(false);
@@ -168,7 +170,7 @@ export function ShopClient({
             description:
               json.data.deliveredAccounts?.length > 0
                 ? 'Tài khoản đã được tự động bàn giao ngay bên dưới.'
-                : 'Đơn nâng cấp chính chủ đã xác nhận — Admin sẽ xử lý trong 5–15 phút.',
+                : 'Đơn nâng cấp chính chủ đã xác nhận — Admin sẽ gửi tài khoản qua Zalo hoặc Gmail trong 5–15 phút.',
             variant: 'success',
           });
         }
@@ -226,9 +228,17 @@ export function ShopClient({
   const createQuickVietQrOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickProduct) return;
+    if (!isValidZaloPhone(quickZalo)) {
+      toast({
+        title: 'Vui lòng nhập số Zalo hợp lệ (bắt buộc)',
+        description: 'Nhập SĐT Zalo Việt Nam (VD: 0912345678) để Admin gửi thông tin tài khoản qua Zalo hoặc Gmail.',
+        variant: 'warning',
+      });
+      return;
+    }
     if (quickProduct.deliveryMode === 'UPGRADE_OWNER' && !quickNote.trim()) {
       toast({
-        title: 'Vui lòng nhập Email cần nâng cấp hoặc SĐT Zalo',
+        title: 'Vui lòng nhập Email cần nâng cấp chính chủ',
         description: 'Gói chính chủ cần email tài khoản của bạn để tiến hành nâng cấp.',
         variant: 'warning',
       });
@@ -244,6 +254,7 @@ export function ShopClient({
           directProductSlug: quickProduct.slug,
           quantity: quickQty,
           couponCode: quickCoupon.trim() || null,
+          zaloPhone: quickZalo.trim(),
           note: quickNote.trim() || null,
         }),
       });
@@ -664,18 +675,27 @@ export function ShopClient({
             </div>
 
             <Input
+              label="Số Zalo nhận tài khoản *"
+              type="tel"
+              required
+              value={quickZalo}
+              onChange={(e) => setQuickZalo(e.target.value)}
+              placeholder="VD: 0912345678 (Bắt buộc để Admin gửi TK qua Zalo)"
+            />
+
+            <Input
               label={
                 quickProduct.deliveryMode === 'UPGRADE_OWNER'
-                  ? 'Email tài khoản cần nâng cấp & SĐT Zalo *'
-                  : 'SĐT Zalo / Ghi chú nhận bảo hành (tùy chọn)'
+                  ? 'Email tài khoản cần nâng cấp *'
+                  : 'Email nhận thêm / Ghi chú bảo hành (tùy chọn)'
               }
               required={quickProduct.deliveryMode === 'UPGRADE_OWNER'}
               value={quickNote}
               onChange={(e) => setQuickNote(e.target.value)}
               placeholder={
                 quickProduct.deliveryMode === 'UPGRADE_OWNER'
-                  ? 'VD: emailcuaban@gmail.com | Zalo 09xx...'
-                  : 'VD: Zalo 09xx... để hỗ trợ bảo hành nhanh'
+                  ? 'VD: emailcuaban@gmail.com'
+                  : 'Ghi chú thêm cho Admin (nếu có)'
               }
             />
 

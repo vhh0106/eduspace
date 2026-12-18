@@ -44,6 +44,25 @@ describe('E-commerce — Coupon math, MMO bulk pricing & HMAC webhook security',
     expect(verifyWebhookSignature(body, sig, 'wrong-key')).toBe(false);
     expect(verifyWebhookSignature(body + ' ', sig, 'secret-key')).toBe(false);
   });
+
+  it('normalizes, validates, and extracts Vietnamese Zalo phone numbers cleanly', async () => {
+    const {
+      normalizeZaloPhone,
+      isValidZaloPhone,
+      formatOrderContactNote,
+      extractZaloPhoneFromNote,
+      buildZaloChatUrl,
+    } = await import('@/modules/ecommerce/zalo-helper');
+
+    expect(normalizeZaloPhone('+84 912-345-678')).toBe('0912345678');
+    expect(isValidZaloPhone('0912345678')).toBe(true);
+    expect(isValidZaloPhone('12345')).toBe(false);
+
+    const note = formatOrderContactNote('+84987654321', 'Email nâng cấp: khach@gmail.com');
+    expect(note).toBe('Zalo: 0987654321 | Email nâng cấp: khach@gmail.com');
+    expect(extractZaloPhoneFromNote(note)).toBe('0987654321');
+    expect(buildZaloChatUrl('+84987654321')).toBe('https://zalo.me/0987654321');
+  });
 });
 
 describe('E-commerce — ACID MMO Auto-Delivery & Idempotency (PostgreSQL)', () => {

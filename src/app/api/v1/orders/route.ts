@@ -10,6 +10,11 @@ import {
   getWebhookSecret,
   signWebhookPayload,
 } from '@/modules/ecommerce/billing';
+import {
+  formatOrderContactNote,
+  isValidZaloPhone,
+  normalizeZaloPhone,
+} from '@/modules/ecommerce/zalo-helper';
 import { fail, handleApiError, ok } from '@/lib/api-response';
 
 const createOrderSchema = z.object({
@@ -19,6 +24,14 @@ const createOrderSchema = z.object({
   couponCode: z.string().trim().max(40).optional().nullable(),
   directProductSlug: z.string().trim().max(120).optional().nullable(),
   quantity: z.coerce.number().int().min(1).max(100).default(1),
+  zaloPhone: z
+    .string()
+    .trim()
+    .min(9, 'Vui lòng nhập số Zalo hợp lệ (10–11 chữ số) để Admin gửi tài khoản.')
+    .max(20)
+    .refine((val) => isValidZaloPhone(val), {
+      message: 'Số Zalo không hợp lệ (VD: 0912345678).',
+    }),
   note: z.string().trim().max(300).optional().nullable(),
 });
 
@@ -63,6 +76,7 @@ export async function POST(req: NextRequest) {
     if (!user) return fail('UNAUTHORIZED', 'Vui lòng đăng nhập để đặt hàng.', 401);
 
     const input = createOrderSchema.parse(await req.json());
+    const formattedContactNote = formatOrderContactNote(normalizeZaloPhone(input.zaloPhone), input.note);
 
     let lineItems: Array<{ productId: string; title: string; unitPriceVnd: number; quantity: number }> = [];
 
@@ -115,7 +129,7 @@ export async function POST(req: NextRequest) {
           discountVnd,
           totalVnd,
           status: 'PENDING',
-          note: input.note || null,
+          note: formattedContactNote,
           items: {
             create: lineItems.map((l) => ({
               productId: l.productId,

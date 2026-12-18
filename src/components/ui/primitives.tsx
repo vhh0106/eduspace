@@ -31,23 +31,27 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variants: Record<string, string> = {
-    primary: 'bg-primary text-white hover:opacity-95 shadow-sm',
-    secondary: 'bg-secondary text-white hover:opacity-95 shadow-sm',
-    accent: 'bg-accent text-slate-950 hover:opacity-95 shadow-sm',
-    outline: 'border border-border bg-surface text-ink hover:bg-slate-100 dark:hover:bg-slate-800',
-    ghost: 'bg-transparent text-ink hover:bg-slate-100 dark:hover:bg-slate-800',
-    danger: 'bg-danger text-white hover:opacity-95 shadow-sm',
+    primary:
+      'bg-primary text-white shadow-[0_1px_2px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.18)] hover:brightness-105 hover:shadow-[0_6px_16px_-4px_rgba(79,70,229,0.45)]',
+    secondary:
+      'bg-secondary text-white shadow-[0_1px_2px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.18)] hover:brightness-105',
+    accent:
+      'bg-accent text-slate-950 shadow-[0_1px_2px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-105',
+    outline:
+      'border border-border bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300 hover:bg-slate-50 dark:hover:border-slate-700 dark:hover:bg-slate-800/80',
+    ghost: 'bg-transparent text-ink hover:bg-slate-100/80 dark:hover:bg-slate-800/70',
+    danger: 'bg-danger text-white shadow-sm hover:brightness-105',
   };
   const sizes: Record<string, string> = {
-    sm: 'h-9 px-3 text-xs rounded-lg',
-    md: 'h-10 px-4 text-sm rounded-xl',
-    lg: 'h-12 px-6 text-base rounded-xl',
+    sm: 'h-9 px-3.5 text-xs rounded-xl',
+    md: 'h-10 px-4.5 text-sm rounded-xl',
+    lg: 'h-12 px-6 text-sm sm:text-base rounded-2xl',
   };
   return (
     <button
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center justify-center gap-2 font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100',
         variants[variant],
         sizes[size],
         className
@@ -80,7 +84,7 @@ export function Input({ label, error, hint, id, className, ...props }: InputProp
         id={inputId}
         aria-invalid={Boolean(error)}
         className={cn(
-          'w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition focus:border-primary',
+          'w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition focus:border-primary focus:ring-2 focus:ring-primary/15',
           error && 'border-danger',
           className
         )}
@@ -114,7 +118,7 @@ export function Select({ label, error, options, id, className, ...props }: Selec
       <select
         id={selectId}
         className={cn(
-          'w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink transition focus:border-primary',
+          'w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition focus:border-primary focus:ring-2 focus:ring-primary/15',
           error && 'border-danger',
           className
         )}
@@ -140,7 +144,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border bg-surface p-5 shadow-soft transition-shadow',
+        'surface-elevated rounded-2xl border border-border/80 p-5 transition-all duration-200',
         className
       )}
       {...props}

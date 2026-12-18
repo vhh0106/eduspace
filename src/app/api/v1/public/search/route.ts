@@ -3,14 +3,15 @@ import { db } from '@/lib/db';
 import { handleApiError, ok } from '@/lib/api-response';
 
 const STATIC_TOOLS_CATALOG = [
-  { slug: 'ai-lesson-plan', title: 'AI Lesson Plan — Tạo giáo án', href: '/ai/lesson-plan', category: 'Công cụ AI' },
-  { slug: 'ai-exam-generator', title: 'AI Exam Generator — Tạo đề kiểm tra', href: '/ai/quiz', category: 'Công cụ AI' },
-  { slug: 'ai-worksheet', title: 'AI Worksheet — Tạo phiếu học tập', href: '/ai/worksheet', category: 'Công cụ AI' },
-  { slug: 'ai-flashcard', title: 'AI Flashcard — Tạo thẻ từ vựng', href: '/ai/flashcard', category: 'Công cụ AI' },
-  { slug: 'classroom-wheel', title: 'Vòng quay may mắn lớp học', href: '/classroom-screen/wheel', category: 'Tiện ích lớp học' },
-  { slug: 'classroom-timer', title: 'Đồng hồ đếm ngược & Pomodoro', href: '/classroom-screen/timer', category: 'Tiện ích lớp học' },
-  { slug: 'pdf-merge', title: 'Gộp & tách tài liệu PDF/Word', href: '/documents/merge-pdf', category: 'Xử lý tài liệu' },
-  { slug: 'design-studio', title: 'Education Design Studio', href: '/design', category: 'Thiết kế học liệu' },
+  { slug: 'ai-lesson-plan', title: 'AI Studio — Soạn giáo án CV 5512', href: '/ai?tool=lesson-plan', category: 'AI Studio' },
+  { slug: 'ai-exam-generator', title: 'AI Studio — Tạo đề kiểm tra CV 7991', href: '/ai?tool=exam', category: 'AI Studio' },
+  { slug: 'ai-worksheet', title: 'AI Studio — Tạo phiếu bài tập phân hóa', href: '/ai?tool=worksheet', category: 'AI Studio' },
+  { slug: 'ai-flashcard', title: 'AI Studio — Tạo thẻ Flashcard', href: '/ai?tab=flashcards', category: 'AI Studio' },
+  { slug: 'classroom-wheel', title: 'Classroom Screen — Vòng quay & Gọi tên', href: '/classroom-screen', category: 'Lớp học' },
+  { slug: 'classroom-timer', title: 'Classroom Screen — Đồng hồ & Pomodoro', href: '/classroom-screen', category: 'Lớp học' },
+  { slug: 'pdf-merge', title: 'Trộn Đề Pro & Gộp/Tách/Watermark PDF', href: '/documents', category: 'Khảo thí & PDF' },
+  { slug: 'design-studio', title: 'Education Design Studio', href: '/design', category: 'Thiết kế' },
+  { slug: 'virtual-lab', title: 'Phòng Thí nghiệm Ảo & AI Chat PDF', href: '/tools', category: 'Công cụ mở rộng' },
 ];
 
 export async function GET(req: NextRequest) {

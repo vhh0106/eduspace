@@ -2,6 +2,17 @@
 
 Tất cả các thay đổi đáng chú ý của dự án được ghi nhận tại đây theo chuẩn Keep a Changelog.
 
+## [2.0.0] - 2026-12-18
+
+### Changed & Improved — Tinh gọn sản phẩm & Nâng tầm công cụ cốt lõi
+- **Xóa sạch trang giữ chỗ & liên kết lỗi/trùng lặp**: Dọn bỏ 11 route placeholder cũ trong `src/app/[module]/page.tsx`, xóa các nút mạng xã hội trỏ vòng về trang chủ ở Footer, sửa toàn bộ nút Tạo nhanh bị trỏ vòng ở Teacher Dashboard (`/teacher`) và bổ sung đủ 4 mục pháp lý (`#privacy`, `#terms`, `#payment`, `#refund`) tại `/help`.
+- **AI Studio Giáo viên (`/ai`)**: Tinh gọn từ 25 ô chung chung thành **8 AI Studio Chuyên sâu** (Giáo án CV 5512, Đề kiểm tra CV 7991, Phiếu phân hóa 3 mức, Nhận xét TT22, Slide, Rubric, Tiếng Anh CEFR, Dự án STEAM) kèm bộ tham số sư phạm riêng, nút gợi ý 1 chạm, trình hiển thị Markdown an toàn (`MarkdownView`), chế độ sửa trực tiếp, xuất Word định dạng chuẩn và nút **1-Click "Chuyển sang Trộn mã đề →"** liên thông trực tiếp sang `/documents`.
+- **Trộn Đề & PDF Pro (`/documents`)**: Xóa bỏ các mục giả/chưa hoạt động và các tab trùng lặp với `/teacher/classes` & `/tools`; nâng cấp **Trộn Đề Kiểm Tra Pro** (nhận đề từ AI, tùy biến tiêu đề trường/kỳ thi, xem trước chuẩn A4, xuất file Word từng mã đề hoặc gộp tất cả mã đề + bảng đáp án Excel) và bổ sung **Sắp xếp trang PDF** & **Đóng dấu bản quyền Watermark PDF** bằng `pdf-lib`.
+- **Classroom Screen Pro (`/classroom-screen`)**: Gom 30 nút rải rác thành **8 tiện ích trình chiếu cỡ lớn** tối ưu máy chiếu lớp học (Vòng quay không gọi lặp lại tự lưu danh sách lớp, Chia nhóm & Sơ đồ chỗ ngồi, Đồng hồ vòng tiến độ SVG & Pomodoro + Bấm giờ, Bảng điểm đội nhóm tự lưu, Bảng trắng có Tẩy/Kẻ ô/Hoàn tác, Đèn lớp & Đo độ ồn Micro, Xúc xắc/Xu/Số/9 Hộp bí mật, Bảng trình chiếu chữ lớn & Exit Ticket).
+- **Game Arena (`/games`)**: Nổi bật **4 Chế độ Chơi Chính** (Speed Quiz đếm giờ + điểm tốc độ, Ghép cặp nhanh, Giải mã từ có gợi ý, Mở hộp bí mật), bổ sung hiệu ứng âm thanh Web Audio có nút tắt tiếng và thu gọn 40 chủ đề mẫu vào thư viện tìm kiếm gọn gàng.
+- **Tối ưu điều hướng & Landing Page**: Giảm thanh Header từ 9 mục xuống **6 mục chính** với Mega Menu trực quan; Landing Page tự động ẩn các khối danh mục chưa có dữ liệu trên DB Production sạch để tránh khoảng trống thừa.
+- **Kiểm định**: `tsc --noEmit` (0 lỗi), `next lint` (0 lỗi), `vitest run` (**33/33 tests đạt**), `next build` (**94 routes thành công**).
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

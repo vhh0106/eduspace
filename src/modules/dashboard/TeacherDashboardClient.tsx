@@ -56,16 +56,16 @@ const WIDGET_LABELS: Record<string, string> = {
 };
 
 const QUICK_ACTIONS = [
-  { label: 'Tạo giáo án', href: '/ai', icon: Sparkles },
-  { label: 'Tạo đề kiểm tra', href: '/ai', icon: ClipboardCheck },
-  { label: 'Tạo bài tập', href: '/tools', icon: FilePlus2 },
-  { label: 'Tạo trò chơi', href: '/games', icon: Gamepad2 },
-  { label: 'Tạo flashcard', href: '/design', icon: Layers },
-  { label: 'Tạo phiếu học tập', href: '/design', icon: FileText },
-  { label: 'Tạo lớp học', href: '/teacher', icon: Users },
-  { label: 'Tải tài liệu lên', href: '/resources', icon: Upload },
-  { label: 'Tạo bài thuyết trình', href: '/ai', icon: Palette },
-  { label: 'Tạo dự án STEAM', href: '/steam', icon: Cpu },
+  { label: 'Soạn giáo án 5512', href: '/ai?tool=lesson-plan', icon: Sparkles },
+  { label: 'Tạo đề kiểm tra 7991', href: '/ai?tool=exam', icon: ClipboardCheck },
+  { label: 'Trộn nhiều mã đề', href: '/documents', icon: FilePlus2 },
+  { label: 'Tạo trò chơi PIN', href: '/games', icon: Gamepad2 },
+  { label: 'Tạo Flashcard', href: '/ai?tab=flashcards', icon: Layers },
+  { label: 'Phiếu bài tập tự chấm', href: '/ai?tab=worksheets', icon: FileText },
+  { label: 'Quản lý lớp học', href: '/teacher/classes', icon: Users },
+  { label: 'Kho học liệu số', href: '/resources', icon: Upload },
+  { label: 'Thiết kế ấn phẩm', href: '/design', icon: Palette },
+  { label: 'Dự án STEAM', href: '/steam', icon: Cpu },
 ];
 
 export function TeacherDashboardClient({

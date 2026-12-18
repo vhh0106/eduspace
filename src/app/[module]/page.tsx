@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Check, LifeBuoy, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { db } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth/session';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -10,223 +11,157 @@ import { formatNumber, formatVnd } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
-const MODULE_META: Record<
+const STATIC_PAGES: Record<
   string,
-  {
-    title: string;
-    phase: string;
-    status: 'READY' | 'IN_PROGRESS' | 'PLANNED';
-    description: string;
-    highlights: string[];
-  }
+  { title: string; subtitle: string; badge: string }
 > = {
   pricing: {
     title: 'Bảng giá Gói thành viên EduSpace',
-    phase: 'Giai đoạn 1 & 3',
-    status: 'READY',
-    description: '4 gói thành viên minh bạch (Free, Basic, Pro, School) lưu động trong PostgreSQL.',
-    highlights: ['Free: 0đ · 20 AI Credit/tháng · 1 lớp học · 500 MB', 'Basic: 49.000đ/tháng · 200 AI Credit · 5 lớp · 5 GB', 'Pro: 99.000đ/tháng · 1.000 AI Credit · 30 lớp · 30 GB', 'School: Hạn mức & quản trị tổ chức tùy chỉnh'],
-  },
-  blog: {
-    title: 'Blog & Kiến thức Giáo dục',
-    phase: 'Giai đoạn 2',
-    status: 'IN_PROGRESS',
-    description: 'Hệ thống Blog chuẩn SEO, 14 danh mục, hỗ trợ công thức toán KaTeX, nhúng trò chơi & bài tập.',
-    highlights: ['Lưu bản nháp & lên lịch xuất bản', 'Mục lục tự động, lịch sử phiên bản & kiểm duyệt bình luận', 'Open Graph, Sitemap XML & JSON-LD Article'],
-  },
-  tools: {
-    title: 'Trung tâm 90+ Công cụ Giáo dục',
-    phase: 'Giai đoạn 4–6',
-    status: 'PLANNED',
-    description: 'Tập hợp 25 công cụ AI, 19 công cụ xử lý tài liệu, 30 tiện ích lớp học và Education Design Studio.',
-    highlights: ['AI Lesson Plan, AI Exam Generator, AI Worksheet, AI Rubric', 'Gộp/tách PDF-Word, trộn nhiều mã đề, giấy khen hàng loạt', 'Vòng quay may mắn, đo độ ồn, điểm danh QR toàn màn hình'],
-  },
-  ai: {
-    title: '25 Công cụ AI Giáo viên (Gemini API)',
-    phase: 'Giai đoạn 5',
-    status: 'PLANNED',
-    description: 'AI Provider Abstraction (ưu tiên Gemini API), streaming theo thời gian thực và quản lý AI Credit trong transaction.',
-    highlights: ['AI Lesson Plan, AI Exam Generator, AI Quiz, AI Worksheet', 'AI Flashcard, AI Presentation, AI Mind Map, AI Feedback', 'Tích hợp Gemini API với bảo mật key 100% ở máy chủ'],
-  },
-  documents: {
-    title: '19 Công cụ Xử lý Tài liệu & Hành chính',
-    phase: 'Giai đoạn 4',
-    status: 'PLANNED',
-    description: 'Xử lý Word, PDF, PowerPoint, Excel, trộn đề kiểm tra nhiều mã đề và tạo giấy khen hàng loạt.',
-    highlights: ['Gộp/tách Word & PDF, chuẩn hóa font, đánh số trang & mục lục', 'Trộn đề kiểm tra & tạo đáp án tự động từ ngân hàng câu hỏi', 'Nhập danh sách học sinh Excel, xuất bảng điểm & Mail Merge'],
-  },
-  design: {
-    title: 'Education Design Studio',
-    phase: 'Giai đoạn 6',
-    status: 'PLANNED',
-    description: 'Trình thiết kế kéo-thả cho 18 loại ấn phẩm giáo dục (Flashcard, Worksheet, Giấy khen, Poster...) khổ A3/A4/16:9.',
-    highlights: ['Canvas kéo thả, layer, căn chỉnh, Undo/Redo, tự động lưu', 'Chèn công thức toán, mã QR và hình minh họa AI', 'Xuất PDF chất lượng in, PNG và JPG'],
-  },
-  'classroom-screen': {
-    title: '30 Tiện ích Giảng dạy & Màn hình Lớp học',
-    phase: 'Giai đoạn 4',
-    status: 'PLANNED',
-    description: 'Bộ tiện ích trình chiếu toàn màn hình kết nối trực tiếp danh sách học sinh của lớp.',
-    highlights: ['Vòng quay may mắn, chọn học sinh & chia nhóm ngẫu nhiên', 'Đồng hồ đếm ngược, Pomodoro, đèn giao thông, đo độ ồn', 'Bình chọn trực tiếp, đám mây từ khóa & điểm danh QR'],
-  },
-  resources: {
-    title: 'Digital Resource Library — Kho Học liệu Số',
-    phase: 'Giai đoạn 6',
-    status: 'IN_PROGRESS',
-    description: 'Phân loại theo 15 tiêu chí (Cấp học, Khối lớp, Môn, Bộ sách, Giấy phép) với 15 loại học liệu.',
-    highlights: ['Xem trước tài liệu, bộ sưu tập cá nhân & thêm vào lớp học', 'Quản lý phiên bản & nhân bản chỉnh sửa theo giấy phép', 'Bảo vệ bản quyền & báo cáo vi phạm'],
-  },
-  games: {
-    title: 'Hệ thống 40 Trò chơi Học tập Tương tác',
-    phase: 'Giai đoạn 7',
-    status: 'IN_PROGRESS',
-    description: 'Template-driven Game Engine — nhập 1 bộ câu hỏi, chơi ngay trên 40 trò chơi và thi đấu trực tuyến qua mã PIN.',
-    highlights: ['Matching Pairs, Speed Quiz, Spin the Wheel, Escape Room...', 'Chơi đơn, giao bài về nhà và thi đấu đội realtime (/join)', 'Gắn kết gamification tích cực cho học sinh'],
-  },
-  steam: {
-    title: 'STEAM Education Hub (8 bước EDP)',
-    phase: 'Giai đoạn 9',
-    status: 'IN_PROGRESS',
-    description: 'Dự án Science, Technology, Engineering, Arts & Mathematics cho Mầm non đến THPT theo quy trình 8 bước EDP.',
-    highlights: ['Hồ sơ dự án 18 mục gồm vật liệu, chi phí & hướng dẫn an toàn', 'Học sinh làm nhóm, ghi nhật ký, nộp ảnh/video & xây Portfolio', 'Giáo viên tạo dự án bằng AI, chấm Rubric & mở Triển lãm'],
-  },
-  courses: {
-    title: 'Learning Management System (LMS)',
-    phase: 'Giai đoạn 9',
-    status: 'IN_PROGRESS',
-    description: 'Quản lý khóa học miễn phí/trả phí, bài học video ghi nhớ vị trí, bài tập và cấp chứng nhận.',
-    highlights: ['Tạo chương, bài học, nhúng/tải video & tài liệu đính kèm', 'Theo dõi tiến độ học viên, thảo luận & điều kiện hoàn thành', 'Kiến trúc mở tích hợp nền tảng họp trực tuyến'],
-  },
-  shop: {
-    title: 'Cửa hàng Học liệu & Sản phẩm Số',
-    phase: 'Giai đoạn 3',
-    status: 'IN_PROGRESS',
-    description: 'E-commerce đầy đủ với giỏ hàng, coupon, Flash Sale, xác minh thanh toán 100% ở máy chủ và cấp quyền tức thì.',
-    highlights: ['Hỗ trợ VietQR, VNPay, MoMo, ZaloPay, Chuyển khoản & Stripe', 'Signed URL tải xuống có thời hạn & watermark cá nhân hóa', 'Tự động cấp/thu hồi quyền theo thời hạn dịch vụ'],
-  },
-  creator: {
-    title: 'Content Creator Marketplace',
-    phase: 'Giai đoạn 10',
-    status: 'PLANNED',
-    description: 'Cho phép giáo viên mở cửa hàng cá nhân, đăng bán học liệu qua kiểm duyệt 10 bước và đối soát hoa hồng.',
-    highlights: ['Trang cửa hàng cá nhân, hồ sơ tác giả & thống kê doanh thu', 'Xác nhận bản quyền, kiểm duyệt Admin & đối soát rút tiền'],
+    subtitle: 'Minh bạch, linh hoạt theo nhu cầu giáo viên và nhà trường — nâng cấp tức thì qua VietQR.',
+    badge: 'Bảng giá chính thức',
   },
   about: {
-    title: 'Giới thiệu về EduSpace (vhhedu.tech)',
-    phase: 'Giai đoạn 1',
-    status: 'READY',
-    description: 'Nền tảng Modern Education SaaS toàn diện dành cho giáo viên, học sinh, phụ huynh và nhà trường Việt Nam.',
-    highlights: ['Kiến trúc Modular Monolith mở rộng linh hoạt', 'Tiếng Việt mặc định, hỗ trợ Tiếng Anh và chuẩn WCAG 2.2 AA', 'Mọi tính năng đều xây dựng trên CSDL & phân quyền thực tế'],
+    title: 'Về EduSpace (vhhedu.tech)',
+    subtitle: 'Hệ sinh thái giáo dục số hiện đại giúp giáo viên tiết kiệm 70% thời gian chuẩn bị bài giảng và tạo lớp học sinh động.',
+    badge: 'Sứ mệnh Giáo dục',
   },
   contact: {
-    title: 'Liên hệ & Tư vấn Gói Trường học',
-    phase: 'Giai đoạn 1',
-    status: 'READY',
-    description: 'Kết nối với đội ngũ EduSpace để tư vấn triển khai cho trường học, trung tâm hoặc hợp tác Content Creator.',
-    highlights: ['Email hỗ trợ: support@vhhedu.tech', 'Hotline: 1900 6868', 'Domain chính thức: https://vhhedu.tech'],
-  },
-  help: {
-    title: 'Trung tâm Trợ giúp & Chính sách Pháp lý',
-    phase: 'Giai đoạn 1',
-    status: 'READY',
-    description: 'Hướng dẫn sử dụng, chính sách bảo mật dữ liệu học sinh, điều khoản sử dụng, thanh toán và hoàn tiền.',
-    highlights: ['Chính sách bảo mật: mã hóa HTTPS, băm mật khẩu scrypt, cô lập dữ liệu học sinh', 'Chính sách thanh toán: 100% xác minh webhook phía máy chủ', 'Chính sách hoàn tiền & hỗ trợ bản quyền minh bạch'],
+    title: 'Liên hệ & Triển khai Trường học',
+    subtitle: 'Kết nối trực tiếp với đội ngũ EduSpace để tư vấn gói School, hợp tác Creator hoặc hỗ trợ kỹ thuật.',
+    badge: 'Hỗ trợ trực tiếp',
   },
 };
 
-export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
+export default async function StaticModulePage({ params }: { params: Promise<{ module: string }> }) {
   const { module: slug } = await params;
-  const meta = MODULE_META[slug];
-  if (!meta) notFound();
+  const pageMeta = STATIC_PAGES[slug];
+  if (!pageMeta) notFound();
 
-  const user = await getCurrentUser();
-  const [plans, posts, resources] = await Promise.all([
-    slug === 'pricing' ? db.plan.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }) : [],
-    slug === 'blog' ? db.post.findMany({ where: { status: 'PUBLISHED' }, orderBy: { publishedAt: 'desc' }, take: 10 }) : [],
-    slug === 'resources' ? db.resource.findMany({ where: { visibility: 'PUBLIC' }, orderBy: { createdAt: 'desc' }, take: 9 }) : [],
+  const [user, plans] = await Promise.all([
+    getCurrentUser(),
+    slug === 'pricing'
+      ? db.plan.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } })
+      : Promise.resolve([]),
   ]);
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={user ? { fullName: user.fullName, email: user.email, roles: user.roles } : null} />
-      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-8 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={meta.status === 'READY' ? 'success' : meta.status === 'IN_PROGRESS' ? 'primary' : 'accent'}>
-              {meta.status === 'READY'
-                ? 'Đã hoạt động'
-                : meta.status === 'IN_PROGRESS'
-                ? `Đang triển khai (${meta.phase})`
-                : `Theo lộ trình ${meta.phase}`}
-            </Badge>
-            <Badge variant="neutral">vhhedu.tech</Badge>
-          </div>
-          <h1 className="font-display text-3xl font-extrabold text-ink">{meta.title}</h1>
-          <p className="max-w-3xl text-base text-muted">{meta.description}</p>
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="space-y-3 text-center">
+          <Badge variant="primary">{pageMeta.badge}</Badge>
+          <h1 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">{pageMeta.title}</h1>
+          <p className="mx-auto max-w-2xl text-sm text-muted sm:text-base">{pageMeta.subtitle}</p>
         </div>
 
-        <Card className="mb-8">
-          <h2 className="font-display text-base font-bold text-ink">Phạm vi chức năng & Tiêu chuẩn kỹ thuật</h2>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            {meta.highlights.map((h) => (
-              <li key={h}>• {h}</li>
-            ))}
-          </ul>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/dashboard">
-              <Button size="sm">Vào Dashboard làm việc</Button>
-            </Link>
-            <Link href="/">
-              <Button variant="outline" size="sm">← Quay về Trang chủ</Button>
-            </Link>
-          </div>
-        </Card>
-
-        {slug === 'pricing' && plans.length > 0 && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {slug === 'pricing' && (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {plans.map((p) => (
-              <Card key={p.id} className={p.isHighlighted ? 'border-2 border-primary' : ''}>
-                <h3 className="font-display text-lg font-bold text-ink">{p.nameVi}</h3>
-                <p className="mt-2 font-display text-2xl font-extrabold text-primary">
-                  {p.isCustom ? 'Liên hệ' : formatVnd(p.priceMonthly)}
-                </p>
-                <p className="mt-2 text-xs text-muted">{p.descriptionVi}</p>
-                <p className="mt-3 text-xs text-ink">
-                  AI Credit: <strong>{p.isCustom ? 'Tùy chỉnh' : formatNumber(p.aiCreditsMonth)}</strong> / tháng
-                </p>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {slug === 'blog' && posts.length > 0 && (
-          <div className="grid gap-5 md:grid-cols-2">
-            {posts.map((post) => (
-              <Card key={post.id}>
-                <Badge variant="primary">Bài viết đã xuất bản</Badge>
-                <h3 className="mt-2 font-display text-lg font-bold text-ink">{post.titleVi}</h3>
-                <p className="mt-1.5 text-sm text-muted">{post.excerptVi}</p>
-                <p className="mt-3 text-xs text-muted">{formatNumber(post.viewCount)} lượt xem</p>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {slug === 'resources' && resources.length > 0 && (
-          <div className="grid gap-5 md:grid-cols-3">
-            {resources.map((r) => (
-              <Card key={r.id}>
-                <div className="mb-2 flex gap-1.5">
-                  <Badge variant="primary">{r.subject}</Badge>
-                  <Badge variant="neutral">{r.gradeLevel}</Badge>
+              <Card
+                key={p.id}
+                className={`flex flex-col justify-between gap-6 ${
+                  p.isHighlighted ? 'border-2 border-primary shadow-elevated ring-2 ring-primary/15' : ''
+                }`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-lg font-extrabold text-ink">{p.nameVi}</h2>
+                    {p.isHighlighted && <Badge variant="primary">Phổ biến nhất</Badge>}
+                  </div>
+                  <p className="font-display text-3xl font-extrabold text-primary">
+                    {p.isCustom ? 'Liên hệ' : formatVnd(p.priceMonthly)}
+                    {!p.isCustom && <span className="text-xs font-medium text-muted">/tháng</span>}
+                  </p>
+                  <p className="text-xs text-muted">{p.descriptionVi}</p>
+                  <ul className="space-y-2 border-t border-border pt-3 text-xs text-ink">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-success" />
+                      <strong>{p.isCustom ? 'Tùy chỉnh' : formatNumber(p.aiCreditsMonth)}</strong> AI Credit / tháng
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-success" />
+                      Tối đa <strong>{p.isCustom ? 'Không giới hạn' : p.maxClassrooms}</strong> lớp học
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-success" />
+                      Lưu trữ <strong>{p.isCustom ? 'Tùy chỉnh' : `${p.storageLimitMb >= 1024 ? `${Math.round(p.storageLimitMb / 1024)} GB` : `${p.storageLimitMb} MB`}`}</strong>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-success" />
+                      Đầy đủ AI Studio, Trộn đề, Lớp học & Trò chơi PIN
+                    </li>
+                  </ul>
                 </div>
-                <h3 className="font-display text-base font-bold text-ink">{r.title}</h3>
-                <p className="mt-1 text-xs text-muted">{r.description}</p>
-                <p className="mt-3 text-xs font-semibold text-primary">
-                  {r.isFree ? 'Miễn phí' : formatVnd(r.priceVnd)} · {r.fileFormat}
-                </p>
+
+                <Link href={p.isCustom ? '/help' : p.priceMonthly === 0 ? '/register' : '/shop'}>
+                  <Button className="w-full" variant={p.isHighlighted ? 'primary' : 'outline'}>
+                    {p.isCustom ? 'Liên hệ tư vấn' : p.priceMonthly === 0 ? 'Bắt đầu miễn phí' : 'Nâng cấp ngay'}
+                  </Button>
+                </Link>
               </Card>
             ))}
+          </div>
+        )}
+
+        {slug === 'about' && (
+          <div className="grid gap-6 md:grid-cols-3">
+            <Card className="space-y-2">
+              <Badge variant="primary">Tập trung vào Giáo viên</Badge>
+              <h2 className="font-display text-lg font-bold text-ink">Đơn giản nhưng mạnh mẽ</h2>
+              <p className="text-sm text-muted">
+                Mọi công cụ từ soạn giáo án CV 5512, tạo & trộn đề CV 7991 đến màn hình lớp học đều thiết kế tối ưu cho giáo viên Việt Nam, thao tác chỉ 2–3 bước là có thành phẩm in ấn được ngay.
+              </p>
+            </Card>
+            <Card className="space-y-2">
+              <Badge variant="success">An toàn Trẻ em</Badge>
+              <h2 className="font-display text-lg font-bold text-ink">Học tập tích cực & Riêng tư</h2>
+              <p className="text-sm text-muted">
+                Không công khai điểm thấp hay bảng xếp hạng gây áp lực; triển lãm STEAM lọc dữ liệu cá nhân và kiểm duyệt trước khi hiển thị; phụ huynh chỉ xem đúng học sinh đã xác minh.
+              </p>
+            </Card>
+            <Card className="space-y-2">
+              <Badge variant="secondary">Vận hành Thực tế</Badge>
+              <h2 className="font-display text-lg font-bold text-ink">Hạ tầng chuẩn Production</h2>
+              <p className="text-sm text-muted">
+                Vận hành trên Next.js 15, Neon PostgreSQL, Google Gemini AI, Cloudflare R2 và thanh toán xác minh phía máy chủ với phân quyền 10 vai trò chặt chẽ.
+              </p>
+            </Card>
+          </div>
+        )}
+
+        {slug === 'contact' && (
+          <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
+            <Card className="space-y-4">
+              <h2 className="font-display text-lg font-bold text-ink">Thông tin liên hệ chính thức</h2>
+              <div className="space-y-3 text-sm text-muted">
+                <p className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 text-primary" />
+                  <span>Email hỗ trợ: <strong className="text-ink">no-reply@vhhedu.tech</strong></span>
+                </p>
+                <p className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 text-primary" />
+                  <span>Hotline tư vấn: <strong className="text-ink">1900 6868</strong></span>
+                </p>
+                <p className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-4 w-4 text-success" />
+                  <span>Website chính thức: <strong className="text-ink">https://www.vhhedu.tech</strong></span>
+                </p>
+              </div>
+            </Card>
+            <Card className="flex flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <h2 className="font-display text-lg font-bold text-ink">Gửi yêu cầu hỗ trợ & Tư vấn gói School</h2>
+                <p className="text-sm text-muted">
+                  Tạo phiếu yêu cầu trực tuyến tại Trung tâm Trợ giúp để đội ngũ kỹ thuật và tư vấn phản hồi theo mã theo dõi minh bạch.
+                </p>
+              </div>
+              <Link href="/help">
+                <Button className="w-full">
+                  <LifeBuoy className="h-4 w-4" />
+                  Mở Trung tâm Trợ giúp & Gửi yêu cầu
+                </Button>
+              </Link>
+            </Card>
           </div>
         )}
       </main>

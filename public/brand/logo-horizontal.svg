@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 76" fill="none" role="img" aria-label="EduSpace — vhhedu.tech">
+  <defs>
+    <linearGradient id="es-bg" x1="6" y1="6" x2="66" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3730A3"/>
+      <stop offset="52%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="es-word" x1="158" y1="16" x2="296" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="es-spark" x1="38" y1="18" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="60%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(6,6)">
+    <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#es-bg)"/>
+    <path d="M13 21.5C13 19.6 14.7 18.2 16.5 18.6C21.8 19.7 26.8 22.4 30.2 26.5V46.2C26.4 43.3 21.1 41.8 15.6 41.5C14.1 41.4 13 40.2 13 38.7V21.5Z" fill="#FFFFFF" fill-opacity="0.96"/>
+    <path d="M51 21.5C51 19.6 49.3 18.2 47.5 18.6C42.2 19.7 37.2 22.4 33.8 26.5V46.2C37.6 43.3 42.9 41.8 48.4 41.5C49.9 41.4 51 40.2 51 38.7V21.5Z" fill="#CFFAFE" fill-opacity="0.96"/>
+    <path d="M16 45.4C22.4 45.8 27.6 47.5 32 50.6C36.4 47.5 41.6 45.8 48 45.4" stroke="#67E8F9" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M32 13.5C32.9 20.1 35.4 22.6 42 23.5C35.4 24.4 32.9 26.9 32 33.5C31.1 26.9 28.6 24.4 22 23.5C28.6 22.6 31.1 20.1 32 13.5Z" fill="url(#es-spark)"/>
+    <circle cx="32" cy="23.5" r="2.2" fill="#FFFBEB"/>
+  </g>
+  <text x="84" y="42" font-family="'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.8" fill="#0F172A">Edu<tspan fill="url(#es-word)">Space</tspan></text>
+  <path d="M254 14C254.6 17.8 256 19.2 259.8 19.8C256 20.4 254.6 21.8 254 25.6C253.4 21.8 252 20.4 248.2 19.8C252 19.2 253.4 17.8 254 14Z" fill="#F59E0B"/>
+  <text x="85" y="61" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" letter-spacing="0.4" fill="#64748B">NỀN TẢNG GIÁO DỤC SỐ • VHHEDU.TECH</text>
+</svg>

@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import { Button, Card, Input, Select } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { branding, toast } = useApp();
+  const { toast } = useApp();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,10 +51,10 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
       <Card className="w-full max-w-md p-7 shadow-elevated">
         <div className="mb-6 text-center">
-          <Link href="/" className="font-display text-xl font-extrabold text-primary">
-            {branding.brandName}
+          <Link href="/" className="group inline-flex justify-center">
+            <BrandLogo size="lg" />
           </Link>
-          <h1 className="mt-2 font-display text-2xl font-bold text-ink">Đăng ký tài khoản miễn phí</h1>
+          <h1 className="mt-4 font-display text-2xl font-bold text-ink">Đăng ký tài khoản miễn phí</h1>
           <p className="mt-1 text-sm text-muted">Nhận ngay 20 AI Credit và 500 MB lưu trữ học liệu</p>
         </div>
 

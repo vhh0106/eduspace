@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useApp } from '@/components/providers/AppProviders';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export function SiteFooter() {
   const { branding } = useApp();
@@ -11,12 +12,9 @@ export function SiteFooter() {
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
         <div className="space-y-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-white">
-              {branding.logoText.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="font-display text-lg font-extrabold text-ink">{branding.brandName}</span>
-          </div>
+          <Link href="/" className="group inline-flex">
+            <BrandLogo size="md" showDomain />
+          </Link>
           <p className="text-sm leading-relaxed text-muted">{branding.taglineVi}</p>
           <p className="text-xs text-muted">
             Email: {branding.supportEmail} · Hotline: {branding.hotline}
@@ -48,14 +46,14 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h3 className="font-display text-sm font-bold text-ink">Hỗ trợ &amp; Pháp lý</h3>
+          <h3 className="font-display text-sm font-bold text-ink">Hỗ trợ &amp; Thương hiệu</h3>
           <ul className="mt-3 space-y-2 text-sm text-muted">
             <li><Link href="/blog" className="hover:text-primary">Blog &amp; Kiến thức</Link></li>
             <li><Link href="/pricing" className="hover:text-primary">Bảng giá thành viên</Link></li>
+            <li><Link href="/brand" className="hover:text-primary">Bộ nhận diện thương hiệu</Link></li>
             <li><Link href="/help" className="hover:text-primary">Trung tâm Trợ giúp</Link></li>
             <li><Link href="/help#privacy" className="hover:text-primary">Chính sách bảo mật</Link></li>
-            <li><Link href="/help#terms" className="hover:text-primary">Điều khoản sử dụng</Link></li>
-            <li><Link href="/help#payment" className="hover:text-primary">Thanh toán &amp; Hoàn tiền</Link></li>
+            <li><Link href="/help#terms" className="hover:text-primary">Điều khoản &amp; Hoàn tiền</Link></li>
           </ul>
         </div>
       </div>

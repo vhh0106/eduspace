@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import { Button, Card, Input } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { branding, toast } = useApp();
+  const { toast } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -43,11 +44,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
       <Card className="w-full max-w-md p-7 shadow-elevated">
         <div className="mb-6 text-center">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-white">
-              {branding.logoText.slice(0, 1).toUpperCase()}
-            </span>
-            <span className="font-display text-xl font-extrabold text-ink">{branding.brandName}</span>
+          <Link href="/" className="group inline-flex justify-center">
+            <BrandLogo size="lg" />
           </Link>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">Đăng nhập hệ thống</h1>
           <p className="mt-1 text-sm text-muted">Truy cập không gian giảng dạy, học tập và quản trị</p>

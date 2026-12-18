@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import type { AuthUser } from '@/lib/auth/session';
 import { Badge, Button } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { cn } from '@/lib/utils';
 import {
   LogOut,
@@ -39,7 +40,7 @@ export function WorkspaceShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { branding, theme, toggleTheme, setCommandOpen, toast } = useApp();
+  const { theme, toggleTheme, setCommandOpen, toast } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -52,11 +53,8 @@ export function WorkspaceShell({
   const navContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-border px-4 py-4">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary font-display text-sm font-extrabold text-white">
-            {branding.logoText.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="font-display text-base font-extrabold text-ink">{branding.brandName}</span>
+        <Link href="/" className="group flex items-center">
+          <BrandLogo size="sm" />
         </Link>
         <button
           type="button"

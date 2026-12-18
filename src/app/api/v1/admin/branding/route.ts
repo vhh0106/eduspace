@@ -14,6 +14,7 @@ const brandingSchema = z.object({
   taglineEn: z.string().trim().min(5).max(240),
   domain: z.string().trim().min(3).max(120),
   logoText: z.string().trim().min(1).max(40),
+  logoUrl: z.string().trim().url('URL logo không hợp lệ').max(500).optional().or(z.literal('')),
   primaryColor: hexColor,
   secondaryColor: hexColor,
   accentColor: hexColor,

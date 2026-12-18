@@ -9,8 +9,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     '',
-    '/about',
-    '/contact',
+    '/exam-studio',
+    '/documents',
+    '/classroom-screen',
+    '/ai',
+    '/design',
     '/blog',
     '/tools',
     '/resources',
@@ -19,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/courses',
     '/shop',
     '/pricing',
+    '/brand',
     '/help',
   ].map((path) => ({
     url: `${baseUrl}${path}`,

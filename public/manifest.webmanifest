@@ -1,0 +1,18 @@
+{
+  "name": "EduSpace — Hệ sinh thái Giáo dục Số Toàn diện",
+  "short_name": "EduSpace",
+  "description": "Nền tảng giáo dục số chuẩn BGD&ĐT: Studio Đề CV 7991, Giáo án 4 Thông tư, Slide PowerPoint AI, Trộn đề Pro và Trò chơi lớp học.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4F46E5",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/brand/logo-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

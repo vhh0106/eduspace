@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button, Card, Input } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 
 function ResetPasswordForm() {
   const params = useSearchParams();
@@ -45,6 +46,11 @@ function ResetPasswordForm() {
 
   return (
     <Card className="w-full max-w-md p-7 shadow-elevated">
+      <div className="mb-5 text-center">
+        <Link href="/" className="group inline-flex justify-center">
+          <BrandLogo size="md" />
+        </Link>
+      </div>
       <h1 className="font-display text-2xl font-bold text-ink">Đặt lại mật khẩu</h1>
       <p className="mt-1 text-sm text-muted">Tạo mật khẩu mới tối thiểu 8 ký tự cho tài khoản EduSpace.</p>
       {successMsg ? (

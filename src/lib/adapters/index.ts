@@ -65,6 +65,35 @@ export function getExternalIntegrationsStatus(): IntegrationStatus[] {
   ];
 }
 
+function wrapBrandedEmailHtml(subject: string, innerHtml: string): string {
+  if (/^\s*<!doctype|^\s*<html/i.test(innerHtml)) return innerHtml;
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>${subject}</title></head>
+<body style="margin:0;padding:24px 12px;background:#F8FAFC;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+    <tr>
+      <td style="padding:20px 28px;background:linear-gradient(120deg,#3730A3 0%,#4F46E5 55%,#0891B2 100%);color:#FFFFFF;">
+        <div style="font-size:20px;font-weight:800;letter-spacing:-0.4px;">EduSpace <span style="color:#FDE68A;">✦</span></div>
+        <div style="font-size:12px;opacity:0.9;margin-top:2px;">Hệ sinh thái Giáo dục Số Toàn diện • vhhedu.tech</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;font-size:14px;line-height:1.65;color:#1E293B;">
+        ${innerHtml}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 28px;background:#F8FAFC;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;">
+        <div><strong>EduSpace Education Technology</strong> · <a href="https://www.vhhedu.tech" style="color:#4F46E5;text-decoration:none;">www.vhhedu.tech</a></div>
+        <div style="margin-top:4px;">Hỗ trợ: support@vhhedu.tech · Email được gửi tự động từ hệ thống EduSpace.</div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 export async function sendTransactionalEmail(params: {
   to: string;
   subject: string;
@@ -97,7 +126,7 @@ export async function sendTransactionalEmail(params: {
       from: process.env.EMAIL_FROM || 'EduSpace <no-reply@vhhedu.tech>',
       to: [params.to],
       subject: params.subject,
-      html: params.html,
+      html: wrapBrandedEmailHtml(params.subject, params.html),
     }),
   });
   const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };

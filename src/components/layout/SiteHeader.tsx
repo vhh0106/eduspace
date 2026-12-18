@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import { Button, Drawer } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import {
   ChevronDown,
   FileSpreadsheet,
@@ -96,17 +97,9 @@ export function SiteHeader({ user }: { user?: HeaderUser | null }) {
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-surface/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
-        <Link href="/" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-white shadow-[0_2px_8px_rgba(79,70,229,0.3)] transition-transform duration-150 group-hover:scale-105">
-            {branding.logoText.slice(0, 1).toUpperCase()}
-          </span>
-          <div className="leading-tight">
-            <span className="font-display text-lg font-extrabold tracking-tight text-ink">
-              {branding.brandName}
-            </span>
-            <span className="block text-[10px] font-medium text-muted">{branding.domain}</span>
-          </div>
+        {/* Bespoke Brand Logo */}
+        <Link href="/" className="group flex items-center">
+          <BrandLogo size="md" showDomain />
         </Link>
 
         {/* Desktop Nav — 6 crisp top-level items with active indicator */}

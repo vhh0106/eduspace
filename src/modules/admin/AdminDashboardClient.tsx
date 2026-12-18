@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from '@/components/providers/AppProviders';
 import type { BrandingConfig } from '@/lib/branding';
 import type { IntegrationStatus } from '@/lib/adapters';
 import { Badge, Button, Card, DataTable, Input, Modal, Select, Tabs } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/brand/BrandLogo';
 import { ZeroCostGuardPanel } from '@/modules/admin/ZeroCostGuardPanel';
 import { formatNumber, formatVnd } from '@/lib/utils';
 import {
@@ -1422,76 +1424,139 @@ export function AdminDashboardClient({
 
       {/* 8. BRANDING */}
       {tab === 'branding' && (
-        <Card className="max-w-3xl">
-          <h2 className="font-display text-lg font-bold text-ink">Cấu hình Thương hiệu (White-label Branding)</h2>
-          <p className="mt-1 text-xs text-muted">
-            Thay đổi tên thương hiệu, màu sắc chủ đạo và thông tin doanh nghiệp trên toàn hệ thống.
-          </p>
-          <form onSubmit={saveBranding} className="mt-5 grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Tên thương hiệu"
-              value={brandingForm.brandName}
-              onChange={(e) => setBrandingForm({ ...brandingForm, brandName: e.target.value })}
-            />
-            <Input
-              label="Chữ trên Logo"
-              value={brandingForm.logoText}
-              onChange={(e) => setBrandingForm({ ...brandingForm, logoText: e.target.value })}
-            />
-            <Input
-              label="Domain chính"
-              value={brandingForm.domain}
-              onChange={(e) => setBrandingForm({ ...brandingForm, domain: e.target.value })}
-            />
-            <Input
-              label="Tên doanh nghiệp / tổ chức"
-              value={brandingForm.companyName}
-              onChange={(e) => setBrandingForm({ ...brandingForm, companyName: e.target.value })}
-            />
-            <Input
-              label="Màu chính (Primary HEX)"
-              value={brandingForm.primaryColor}
-              onChange={(e) => setBrandingForm({ ...brandingForm, primaryColor: e.target.value })}
-            />
-            <Input
-              label="Màu phụ (Secondary HEX)"
-              value={brandingForm.secondaryColor}
-              onChange={(e) => setBrandingForm({ ...brandingForm, secondaryColor: e.target.value })}
-            />
-            <Input
-              label="Màu nhấn (Accent HEX)"
-              value={brandingForm.accentColor}
-              onChange={(e) => setBrandingForm({ ...brandingForm, accentColor: e.target.value })}
-            />
-            <Input
-              label="Email hỗ trợ"
-              value={brandingForm.supportEmail}
-              onChange={(e) => setBrandingForm({ ...brandingForm, supportEmail: e.target.value })}
-            />
-            <Input
-              label="Hotline"
-              value={brandingForm.hotline}
-              onChange={(e) => setBrandingForm({ ...brandingForm, hotline: e.target.value })}
-            />
-            <Input
-              label="Địa chỉ"
-              value={brandingForm.address}
-              onChange={(e) => setBrandingForm({ ...brandingForm, address: e.target.value })}
-            />
-            <div className="sm:col-span-2">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <Card className="lg:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-ink">Cấu hình Thương hiệu (White-label Branding)</h2>
+                <p className="mt-1 text-xs text-muted">
+                  Thay đổi tên thương hiệu, logo tùy chỉnh, màu sắc chủ đạo và thông tin doanh nghiệp trên toàn hệ thống.
+                </p>
+              </div>
+              <Link href="/brand" className="text-xs font-semibold text-primary hover:underline">
+                Xem trang Brand Guidelines (/brand) →
+              </Link>
+            </div>
+            <form onSubmit={saveBranding} className="mt-5 grid gap-4 sm:grid-cols-2">
               <Input
-                label="Slogan Tiếng Việt"
-                value={brandingForm.taglineVi}
-                onChange={(e) => setBrandingForm({ ...brandingForm, taglineVi: e.target.value })}
+                label="Tên thương hiệu"
+                value={brandingForm.brandName}
+                onChange={(e) => setBrandingForm({ ...brandingForm, brandName: e.target.value })}
               />
+              <Input
+                label="Chữ trên Logo"
+                value={brandingForm.logoText}
+                onChange={(e) => setBrandingForm({ ...brandingForm, logoText: e.target.value })}
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label="URL Logo tùy chỉnh (để trống để dùng Biểu tượng Sách Mở + Ngôi Sao AI mặc định)"
+                  placeholder="https://cdn.vhhedu.tech/..."
+                  value={brandingForm.logoUrl || ''}
+                  onChange={(e) => setBrandingForm({ ...brandingForm, logoUrl: e.target.value || undefined })}
+                />
+              </div>
+              <Input
+                label="Domain chính"
+                value={brandingForm.domain}
+                onChange={(e) => setBrandingForm({ ...brandingForm, domain: e.target.value })}
+              />
+              <Input
+                label="Tên doanh nghiệp / tổ chức"
+                value={brandingForm.companyName}
+                onChange={(e) => setBrandingForm({ ...brandingForm, companyName: e.target.value })}
+              />
+              <Input
+                label="Màu chính (Primary HEX)"
+                value={brandingForm.primaryColor}
+                onChange={(e) => setBrandingForm({ ...brandingForm, primaryColor: e.target.value })}
+              />
+              <Input
+                label="Màu phụ (Secondary HEX)"
+                value={brandingForm.secondaryColor}
+                onChange={(e) => setBrandingForm({ ...brandingForm, secondaryColor: e.target.value })}
+              />
+              <Input
+                label="Màu nhấn (Accent HEX)"
+                value={brandingForm.accentColor}
+                onChange={(e) => setBrandingForm({ ...brandingForm, accentColor: e.target.value })}
+              />
+              <Input
+                label="Email hỗ trợ"
+                value={brandingForm.supportEmail}
+                onChange={(e) => setBrandingForm({ ...brandingForm, supportEmail: e.target.value })}
+              />
+              <Input
+                label="Hotline"
+                value={brandingForm.hotline}
+                onChange={(e) => setBrandingForm({ ...brandingForm, hotline: e.target.value })}
+              />
+              <Input
+                label="Địa chỉ"
+                value={brandingForm.address}
+                onChange={(e) => setBrandingForm({ ...brandingForm, address: e.target.value })}
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Slogan Tiếng Việt"
+                  value={brandingForm.taglineVi}
+                  onChange={(e) => setBrandingForm({ ...brandingForm, taglineVi: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-2 pt-2">
+                <Button type="submit" loading={savingBranding}>
+                  <Save className="h-4 w-4" /> Lưu cấu hình thương hiệu
+                </Button>
+              </div>
+            </form>
+          </Card>
+
+          <Card className="space-y-4 lg:col-span-4">
+            <h3 className="font-display text-base font-bold text-ink">Xem trước trực tiếp</h3>
+            <div className="rounded-2xl border border-border bg-white p-5 dark:bg-slate-950">
+              <BrandLogo
+                size="lg"
+                showDomain
+                override={{
+                  brandName: brandingForm.brandName,
+                  domain: brandingForm.domain,
+                  logoUrl: brandingForm.logoUrl,
+                  primaryColor: brandingForm.primaryColor,
+                  secondaryColor: brandingForm.secondaryColor,
+                  accentColor: brandingForm.accentColor,
+                }}
+              />
+              <p className="mt-3 text-xs text-muted">{brandingForm.taglineVi}</p>
             </div>
-            <div className="sm:col-span-2 pt-2">
-              <Button type="submit" loading={savingBranding}>
-                <Save className="h-4 w-4" /> Lưu cấu hình thương hiệu
-              </Button>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: 'Primary', hex: brandingForm.primaryColor },
+                { label: 'Secondary', hex: brandingForm.secondaryColor },
+                { label: 'Accent', hex: brandingForm.accentColor },
+              ].map((sw) => (
+                <div key={sw.label} className="rounded-xl border border-border p-2 text-center">
+                  <div className="h-8 w-full rounded-lg" style={{ backgroundColor: sw.hex }} />
+                  <div className="mt-1.5 text-[10px] font-bold text-ink">{sw.label}</div>
+                  <div className="font-mono text-[10px] text-muted">{sw.hex}</div>
+                </div>
+              ))}
             </div>
-          </form>
-        </Card>
+            <div className="space-y-1.5 border-t border-border pt-3 text-xs">
+              <p className="font-semibold text-ink">Tải nhanh tài nguyên vector:</p>
+              <div className="flex flex-wrap gap-2">
+                <a href="/brand/logo-mark.svg" download className="text-primary hover:underline">
+                  logo-mark.svg
+                </a>
+                <a href="/brand/logo-horizontal.svg" download className="text-primary hover:underline">
+                  logo-horizontal.svg
+                </a>
+                <a href="/brand/og-cover.jpg" download className="text-primary hover:underline">
+                  og-cover.jpg
+                </a>
+              </div>
+            </div>
+          </Card>
+        </div>
       )}
 
       {/* 9. AUDIT LOG */}
